@@ -1363,7 +1363,10 @@ async function doLogin(user,pass){
   if(ROLE==='visitante'){const sem=ME&&ME.semAcesso;try{await SB.auth.signOut()}catch(_){}ME=null;throw new Error(sem?'Seu usuário não tem acesso ao Conecta SIPOFE. Fale com um administrador do Hub SCPMA.':'Não foi possível confirmar o seu acesso.')}
   await fetchAll();watchChanges();
 }
-async function doLogout(){try{await SB.auth.signOut()}catch(e){}ROLE='visitante';ME=null;D=emptyD();SNAP=new Map();VER=new Map();if(CH){try{SB.removeChannel(CH)}catch(_){}CH=null}closeAll();go('entrar');toast('Você saiu do Conecta SIPOFE.')}
+async function doLogout(){try{await SB.auth.signOut()}catch(e){}
+  // computador compartilhado: não deixa rascunhos de anotações de entrevista no navegador
+  try{Object.keys(localStorage).filter(k=>k.startsWith('conecta-cd-')).forEach(k=>localStorage.removeItem(k))}catch(_){}
+  ROLE='visitante';ME=null;D=emptyD();SNAP=new Map();VER=new Map();if(CH){try{SB.removeChannel(CH)}catch(_){}CH=null}closeAll();go('entrar');toast('Você saiu do Conecta SIPOFE.')}
 function derive(){
   mergeOrgs();
   D.contatos.forEach(o=>o.pessoas.forEach(p=>{p.lvl=p.fc?lvlOf(p.fc):0}));
