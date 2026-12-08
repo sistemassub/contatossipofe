@@ -1,0 +1,7 @@
+# Backups e exportações nunca entram no repositório público
+*.json
+!documentacao/*.json
+*.csv
+*.xlsx
+backups/
+planilhas/
