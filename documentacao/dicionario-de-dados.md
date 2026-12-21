@@ -49,6 +49,16 @@ Regra: **uma pessoa, um cadastro**. Um pedido novo da mesma pessoa entra no cada
 ## `visita` · Agenda de visitas
 `iso` (data AAAA-MM-DD), `hor`, `org`, `stA` (situação da agenda), `stV` (situação da visita), `sei`, `ct` (contato no órgão), `pauta`, `enc` (encaminhamentos), `orgPart[]` e `scpma[]` (participantes: `nome`, `cargo`).
 
+## `funcao` · Funções setoriais (um item por órgão; `id` = código do órgão)
+| Campo | O que é |
+|---|---|
+| `cod`, `org` | Código e nome do órgão |
+| `tit[]`, `sup[]`, `ger[]`, `sut[]` | Titular, suplente(s), gerente(s) e superintendente: lista de `{ nome, email }` |
+| `conferir` | `true` quando o código, o vínculo ou o e-mail ainda precisam ser conferidos |
+| `obs`, `origem` | Observação e de onde veio o cadastro (ex.: planilha importada) |
+
+A situação (Completo, Sem titular, Titular sem e-mail, Conferir vínculo) não é gravada: o sistema calcula a partir dos campos acima.
+
 ## `config` (id 1) · Configurações
 `redeStats` (órgãos integrantes / não integrantes), `gecegTitulo`, `roteiroTitulo`, `roteiros[]` (`id`, `titulo`, `criadoEm`, `criadoPor`), `rotAtivo` (roteiro usado nas novas entrevistas), `checklist[]` (itens: `id`, `t`).
 

@@ -30,7 +30,7 @@ create table public.sipofe_docs (
   atualizado_em timestamp with time zone not null default now(),
   atualizado_por text,
   constraint sipofe_docs_pkey primary key (colecao, id),
-  constraint sipofe_docs_colecao_check check (colecao = any (array['orgao','eixo','fc','entrevista','etapa','registro','visita','config']))
+  constraint sipofe_docs_colecao_check check (colecao = any (array['orgao','eixo','fc','entrevista','etapa','registro','visita','config','funcao']))
 );
 
 -- Registro das últimas alterações mostradas na tela inicial

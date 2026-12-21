@@ -904,6 +904,7 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .toast{border-radius:1rem}
 @media (max-width:1600px) and (min-width:901px){.app{grid-template-columns:15rem minmax(0,1fr)}.content{padding:1.25rem 1.5rem 3rem}.top{padding:0 1.5rem}}
 @media (max-width:900px){
+  .app{grid-template-columns:minmax(0,1fr)}
   .side{margin:0;top:0;height:100vh;border-radius:0 1.5rem 1.5rem 0}
   .top{padding:0 1rem;height:4rem}.content{padding:1rem 1rem 2.5rem}
   .drawer{top:0;bottom:0;right:0;width:100vw;border-radius:0}
@@ -954,6 +955,28 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .stg-more{all:unset;cursor:pointer;font-size:.75rem;font-weight:600;color:var(--info);padding:.25rem .25rem 0}
 .stg-empty{padding:.75rem;border-radius:.75rem;border:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);font-size:.75rem;color:var(--muted);text-align:center}
 .hm-sec{margin-bottom:1.25rem}
+/* ---------- funções setoriais ---------- */
+.fu-list{display:flex;flex-direction:column;gap:.75rem}
+.fu-card{display:grid;grid-template-columns:minmax(14rem,1.1fr) minmax(0,4fr) auto;gap:1rem;align-items:start;padding:1rem 1.125rem}
+.fu-h h3{margin:.375rem 0 0;font-size:.9375rem;line-height:1.3}
+.fu-h p{margin:.375rem 0 0;font-size:.75rem;color:var(--muted)}
+.fu-t{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
+.fu-t .code{font-family:var(--font);font-weight:700}
+.fu-roles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+.fu-role{min-width:0;padding:.625rem .75rem;border-radius:.75rem;background:var(--surface);border:1px solid rgba(18,32,25,.07);display:flex;flex-direction:column;gap:.375rem}
+.fu-role.miss{border:1px dashed color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 5%,var(--surface))}
+.fu-k{font-size:.625rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.fu-p{display:flex;flex-direction:column;min-width:0}.fu-p b{font-size:.8125rem;font-weight:600;overflow-wrap:anywhere}
+.fu-p .cline{font-size:.75rem;min-width:0}.fu-p .lnk{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.fu-bad{font-size:.72rem;color:var(--bad);font-weight:600}
+.fu-add{all:unset;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--info);display:inline-flex;align-items:center;gap:.25rem}
+.fu-add:hover{text-decoration:underline}.fu-add svg.i{width:.875rem;height:.875rem}
+.fu-act{display:flex;flex-direction:column;gap:.375rem;align-items:stretch}
+.fu-card.s-sem,.fu-card.s-mail{box-shadow:inset 3px 0 0 var(--bad),var(--glass-sh)}
+.fu-card.s-conf{box-shadow:inset 3px 0 0 var(--warn),var(--glass-sh)}
+.fu-mails{font-size:.72rem;max-width:16rem;overflow-wrap:anywhere}
+@media (max-width:1250px){.fu-card{grid-template-columns:minmax(0,1fr) auto}.fu-roles{grid-column:1/-1;grid-row:2}.fu-act{grid-row:1;grid-column:2;flex-direction:row}}
+@media (max-width:700px){.fu-roles{grid-template-columns:repeat(2,minmax(0,1fr))}.fu-card{grid-template-columns:1fr}.fu-act{grid-column:1;grid-row:3}}
 /* sem login: só a tela de entrada, sem menu nem busca */
 .auth-only .side,.auth-only .top,.auth-only #btnSearch{display:none!important}
 .auth-only .app{grid-template-columns:minmax(0,1fr)!important}
@@ -1243,6 +1266,7 @@ const allowed=v=>fullAccess()||!RESTRICT.has(v);
 const st={view:'home',f:{
   contatos:{q:'',org:'',tipo:'',focal:'',fc:'',mode:'orgao',sel:0,sort:'sigla',dir:1},
   geceg:{q:'',eixo:'',fac:''},
+  funcoes:{q:'',st:'',mode:'dir'},
   fcs:{q:'',org:'',vinc:'',lvl:'',sort:'nome',dir:1},
   agenda:{q:'',st:'',open:{}},
   entrevistas:{q:'',status:'',ano:'',org:'',pend:'',sort:'dt',dir:-1},
@@ -1262,7 +1286,7 @@ const CHECK_PADRAO=[
  {id:16,t:'Certidões (conforme procedimento de posse)'}];
 const DOC_TIPOS=['Currículo','Plano de Trabalho','Diploma ou certificado de curso superior','Certificado de curso na área','Comprovante de lotação','Ofício ou solicitação','Outro'];
 const ROT_PADRAO='Roteiro da Entrevista - SIPOFE PLANEJAMENTO';
-function emptyD(){return {contatos:[],geceg:[],fcs:[],entrevistas:[],roteiro:{registros:[]},roteiros:[{id:1,titulo:ROT_PADRAO,perguntas:[]}],rotAtivo:1,checklist:null,agenda:[],redeStats:{},gecegTitulo:'',log:[]}}
+function emptyD(){return {contatos:[],geceg:[],fcs:[],entrevistas:[],roteiro:{registros:[]},roteiros:[{id:1,titulo:ROT_PADRAO,perguntas:[]}],rotAtivo:1,checklist:null,agenda:[],funcoes:[],redeStats:{},gecegTitulo:'',log:[]}}
 // cada registro de entrevista pertence a um roteiro (os antigos, sem marcação, ao roteiro 1)
 const rotById=id=>D.roteiros.find(r=>r.id===+(id||1))||D.roteiros[0];
 const rotAtivo=()=>rotById(D.rotAtivo);
@@ -1272,7 +1296,7 @@ const rotVis=()=>rotById(+st.f.roteiro.rot||D.rotAtivo);
 const chkItens=()=>D.checklist||CHECK_PADRAO;
 const fmtDT=v=>{const d=new Date(v);return isNaN(d)?'':d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})};
 D=emptyD();
-const COLS={orgao:()=>D.contatos,eixo:()=>D.geceg,fc:()=>D.fcs,entrevista:()=>D.entrevistas,etapa:()=>D.roteiros.flatMap(r=>r.perguntas),registro:()=>D.roteiro.registros,visita:()=>D.agenda};
+const COLS={orgao:()=>D.contatos,eixo:()=>D.geceg,fc:()=>D.fcs,entrevista:()=>D.entrevistas,etapa:()=>D.roteiros.flatMap(r=>r.perguntas),registro:()=>D.roteiro.registros,visita:()=>D.agenda,funcao:()=>D.funcoes};
 const ORDERED=new Set(['eixo','etapa']);
 const DERIVED=new Set(['reg','lvl','status','ano','filled','fcRef','_i','dt']);
 const clean=o=>JSON.stringify(o,(k,v)=>DERIVED.has(k)?undefined:v);
@@ -1292,6 +1316,7 @@ function buildFromRows(rows){
   const list=c=>(by[c]||[]).sort((a,b)=>ORDERED.has(c)?((a.ordem||0)-(b.ordem||0))||(a.id-b.id):(a.id-b.id)).map(r=>({...r.dados,id:+r.id}));
   N.contatos=list('orgao').map(o=>({pessoas:[],...o}));
   N.geceg=list('eixo').map(e=>({orgaos:[],fac:[],mon:{resp:'',sub:'',orgs:[]},...e}));
+  N.funcoes=list('funcao').map(f=>({tit:[],sup:[],ger:[],sut:[],obs:'',...f}));
   N.fcs=list('fc');N.entrevistas=list('entrevista');N.agenda=list('visita').map(a=>({orgPart:[],scpma:[],...a}));
   N.roteiro.registros=list('registro').map(r=>({resp:[],...r}));
   const cfg=(by.config||[])[0],cd=cfg?cfg.dados||{}:{};
@@ -1418,7 +1443,7 @@ function persist(what){
     else toast('Não foi possível salvar no banco: '+(e.message||e),6000);
     try{await fetchAll();render()}catch(_){}});
 }
-const VALID_COL=new Set(['orgao','eixo','fc','entrevista','etapa','registro','visita','config']);
+const VALID_COL=new Set(['orgao','eixo','fc','entrevista','etapa','registro','visita','config','funcao']);
 async function importDocs(file){
   if(!canEdit()){toast('Só administradores podem importar.');return}
   let rows;try{rows=JSON.parse(await file.text());if(rows&&rows.rows)rows=rows.rows}catch(e){toast('Arquivo inválido: não é um JSON do Conecta SIPOFE.');return}
@@ -1478,7 +1503,8 @@ const IC={
  eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
  shield:'<path d="M12 3 4 6v6c0 4.5 3.4 8.4 8 9 4.6-.6 8-4.5 8-9V6z"/>',
  link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
- clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ sitemap:'<rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-2h12v2"/>'
 };
 const LOGO_SVG=`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M23.4 8.6A10.4 10.4 0 1 0 23.4 23.4" fill="none" stroke="#00549A" stroke-width="3" stroke-linecap="round"/><path d="M16 16 8.2 10.9M16 16 6 18.6M16 16l7.4 7.4" stroke="#00549A" stroke-width="1.6" stroke-linecap="round" opacity=".55"/><circle cx="23.4" cy="8.6" r="3" fill="#2DA44A"/><circle cx="23.4" cy="23.4" r="3" fill="#FDDB00" stroke="#C9A800" stroke-width=".6"/><circle cx="16" cy="16" r="3.2" fill="#00549A"/></svg>`;
 const ic=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${IC[n]||''}</svg>`;
@@ -1486,7 +1512,7 @@ const ic=(n,cls='')=>`<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="tru
 /* ================= navegação ================= */
 const GROUPS=[
  {g:'',items:['home']},
- {g:'Rede',items:['contatos','geceg']},
+ {g:'Rede',items:['contatos','geceg','funcoes']},
  {g:'Gratificações',items:['fcs','entrevistas','roteiro']},
  {g:'Agenda',items:['agenda']}
 ];
@@ -1494,6 +1520,7 @@ const V={
  entrar:{t:'Entrar',ic:'login',g:'Acesso',d:()=>''},
  home:{t:'Visão geral',ic:'home',g:'Início',d:()=>'Panorama da Rede SIPOFE de Planejamento: contatos, pontos focais, gratificações, entrevistas e visitas.'},
  contatos:{t:'Contatos SIPOFE',ic:'users',g:'Rede',ct:()=>D.contatos.reduce((a,o)=>a+o.pessoas.length,0),d:()=>'Pessoas de contato e pontos focais de planejamento em cada órgão e entidade.'},
+ funcoes:{t:'Funções setoriais',n:'Funções setoriais',ic:'sitemap',g:'Rede',ct:()=>D.funcoes.length,d:()=>'Titular, suplentes, gerentes e superintendente da área de planejamento em cada órgão. Base para o envio de comunicados.'},
  geceg:{t:'Pontos focais GECEG',ic:'target',g:'Rede',ct:()=>D.geceg.reduce((a,e)=>a+e.orgaos.length,0),d:()=>(D.gecegTitulo||'Distribuição de eixos, órgãos e responsáveis')+'.'},
  fcs:{t:'Controle de FCs e GRGs',n:'Controle FCs/GRGs',ic:'award',g:'Gratificações',ct:()=>D.fcs.length,d:()=>'Servidores com gratificação da Rede SIPOFE – Planejamento, por órgão, nível e valor.'},
  entrevistas:{t:'Entrevistas FCs e GRGs',n:'Entrevistas',ic:'chat',g:'Gratificações',ct:()=>D.entrevistas.length,d:()=>'Acompanhamento dos processos de concessão de gratificação.'},
@@ -1619,6 +1646,8 @@ R.home=()=>{
     tk('t-fc','Controle FCs',defSemFc,e=>`Incluir ${e.nome} no controle de FCs`,n=>`${n} deferidos fora do controle de FCs`,l=>l.length===1?`${l[0].org} · ${l[0].grau||''}`:nomes(l),`data-go="entrevistas" data-opts='${esc(JSON.stringify({pend:'fc'}))}'`);
     if(semReg)T.push({cls:'t-ent',cat:'Roteiro',t:plural(semReg,'entrevista sem registro no roteiro','entrevistas sem registro no roteiro'),meta:'Registros antigos ou entrevistas ainda não conduzidas',attr:`data-go="entrevistas" data-opts='${esc(JSON.stringify({pend:'reg'}))}'`,btn:'Ver lista'});
   }
+  const fPend=D.funcoes.filter(x=>['sem','mail'].includes(fStatus(x).k));
+  if(fPend.length)T.push({cls:'t-rede',cat:'Funções',t:plural(fPend.length,'órgão sem titular com e-mail','órgãos sem titular com e-mail'),meta:fPend.slice(0,5).map(x=>tc(x.org)).join(', ')+(fPend.length>5?'…':''),attr:`data-go="funcoes" data-opts='${esc(JSON.stringify({st:fPend.every(x=>fStatus(x).k==='sem')?'sem':''}))}'`,btn:'Ver órgãos'});
   if(semFocal)T.push({cls:'t-rede',cat:'Rede',t:plural(semFocal,'órgão ainda sem ponto focal','órgãos ainda sem ponto focal'),meta:D.contatos.filter(o=>!o.pessoas.some(p=>p.focal)).slice(0,6).map(o=>o.sigla).join(', ')+(semFocal>6?'…':''),attr:`data-go="contatos" data-opts='${esc(JSON.stringify({focal:'sem',mode:'orgao'}))}'`,btn:'Ver órgãos'});
   const nt=T.length;
   const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -2222,6 +2251,53 @@ R.roteiro=()=>{
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rotuse]');if(!b)return;ev.preventDefault();if(!canEdit())return;
   const r=rotById(+b.dataset.rotuse);D.rotAtivo=r.id;persist('Roteiro em uso nas novas entrevistas: '+r.titulo);render();toast('As próximas entrevistas usarão “'+r.titulo+'”')});
 
+/* ---- Funções setoriais ---- */
+const FROLES=[['tit','Titular'],['sup','Suplente(s)'],['ger','Gerente(s)'],['sut','Superintendente']];
+const fVal=l=>(l||[]).filter(p=>S(p.nome)||S(p.email));
+const fPeople=f=>FROLES.flatMap(([k])=>fVal(f[k]));
+// situação calculada a partir do que está preenchido
+function fStatus(f){const t=fVal(f.tit);
+  if(!t.length)return {k:'sem',l:'Sem titular — preencher',c:'bad'};
+  if(!t.some(p=>EMAIL_RE.test(S(p.email))))return {k:'mail',l:'Titular sem e-mail',c:'bad'};
+  if(f.conferir)return {k:'conf',l:'Conferir vínculo',c:'warn'};
+  return {k:'ok',l:'Completo',c:'ok'}}
+const fMails=f=>uniq(fPeople(f).map(p=>S(p.email).toLowerCase()).filter(m=>EMAIL_RE.test(m)));
+function funRows(){const f=st.f.funcoes;return D.funcoes.filter(x=>(!f.st||fStatus(x).k===f.st)&&matchQ([x.cod,x.org,tc(x.org),x.obs].concat(fPeople(x).map(p=>p.nome+' '+p.email)).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
+function fPessoa(p,k){const m=S(p.email);
+  return `<div class="fu-p"><b>${esc(p.nome)||'<span class="muted">Sem nome</span>'}</b>${m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="${k==='tit'?'fu-bad':'muted'}">Sem e-mail</span>`}</div>`}
+function fBox(f,k,l){const ps=fVal(f[k]);const miss=k==='tit'&&(!ps.length||!ps.some(p=>EMAIL_RE.test(S(p.email))));
+  return `<div class="fu-role ${miss?'miss':''}"><span class="fu-k">${l}</span>${ps.map(p=>fPessoa(p,k)).join('')||(canEdit()?`<button class="fu-add" data-edit="funcao:${f.id}">${ic('plus')}Adicionar</button>`:'<span class="muted">—</span>')}</div>`}
+R.funcoes=()=>{
+  const f=st.f.funcoes;const rows=funRows();const all=D.funcoes;const cnt=k=>all.filter(x=>fStatus(x).k===k).length;
+  const mails=uniq(rows.flatMap(fMails));
+  const sc=(k,l,dot,s)=>statCell({l,dot,v:fmtN(cnt(k)),s,setf:'funcoes.st',val:f.st===k?'':k,on:f.st===k});
+  const stats=`<div class="stats">${statCell({l:'Órgãos',v:fmtN(all.length),s:'cadastrados',setf:'funcoes.st',val:'',on:!f.st})}${sc('ok','Completos','var(--ok)','prontos para envio')}${sc('sem','Sem titular','var(--bad)','preencher cadastro')}${sc('mail','Titular sem e-mail','var(--bad)','corrigir e-mail')}${sc('conf','Conferir vínculo','var(--warn)','código ou nome')}</div>`;
+  const bar=`<section class="panel fcard"><div class="filterbar solo">
+    ${search('funcoes.q',f.q,'Buscar código, órgão, nome ou e-mail')}
+    <select data-f="funcoes.st" aria-label="Situação">${opt('','Todas as situações',f.st)}${opt('ok','Completos',f.st)}${opt('sem','Sem titular',f.st)}${opt('mail','Titular sem e-mail',f.st)}${opt('conf','Conferir vínculo',f.st)}</select>
+    ${(f.q||f.st)?`<button class="btn ghost sm" data-setf="funcoes.st" data-val="">${ic('x')}Limpar</button>`:''}
+    <span class="count">${plural(rows.length,'órgão','órgãos')} · ${plural(mails.length,'e-mail','e-mails')}</span>
+    ${mails.length?`<button class="btn sm" data-copymails="${esc(mails.join('; '))}" title="Copia os e-mails da lista abaixo, separados por ponto e vírgula, para colar no Outlook">${ic('copy')}Copiar e-mails</button>`:''}
+  </div></section>`;
+  const head=`<div class="lhead"><span class="count">${f.mode==='env'?'Uma linha por órgão, pronta para envio':'Clique em Preencher ou Editar para atualizar um órgão'}</span><div class="seg"><button data-fmode="dir" class="${f.mode!=='env'?'on':''}">${ic('building')}Diretório</button><button data-fmode="env" class="${f.mode==='env'?'on':''}">${ic('rows')}Envio consolidado</button></div></div>`;
+  let body;
+  if(!rows.length)body='<section class="panel"><div class="empty">Nenhum órgão encontrado com esses filtros.</div></section>';
+  else if(f.mode==='env'){
+    const names=l=>fVal(l).map(p=>esc(p.nome)||'—').join('<br>')||'<span class="muted">—</span>';
+    body=`<section class="panel"><div class="tbl"><table><thead><tr><th>Código</th><th>Órgão</th><th>Titular</th><th>Suplente(s)</th><th>Gerente(s)</th><th>Superintendente</th><th>E-mails</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<tr><td class="mono">${esc(x.cod)}</td><td class="w"><b>${esc(tc(x.org))}</b>${x.obs?`<span class="sub">${esc(x.obs)}</span>`:''}</td><td>${names(x.tit)}</td><td>${names(x.sup)}</td><td>${names(x.ger)}</td><td>${names(x.sut)}</td><td class="fu-mails">${m.map(esc).join('<br>')||'<span class="muted">—</span>'}</td><td><span class="st ${s.c}">${esc(s.l)}</span></td><td class="num">${m.length?`<button class="ebtn" data-copymails="${esc(m.join('; '))}" title="Copiar e-mails do órgão" aria-label="Copiar e-mails do órgão">${ic('copy')}</button>`:''}${editBtn('funcao:'+x.id,'Editar órgão')}</td></tr>`}).join('')}</tbody></table></div></section>`;
+  }else body=rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<article class="panel fu-card s-${s.k}">
+      <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span><span class="st ${s.c}">${esc(s.l)}</span></div><h3>${esc(tc(x.org))}</h3>${x.obs?`<p>${esc(x.obs)}</p>`:''}</div>
+      <div class="fu-roles">${FROLES.map(([k,l])=>fBox(x,k,l)).join('')}</div>
+      <div class="fu-act">${canEdit()?`<button class="btn sm ${s.k==='ok'?'':'pri'}" data-edit="funcao:${x.id}">${ic(s.k==='ok'?'edit':'plus')}${s.k==='ok'?'Editar':'Preencher'}</button>`:''}${m.length?`<button class="btn sm" data-copymails="${esc(m.join('; '))}">${ic('copy')}Copiar e-mails</button>`:''}</div></article>`}).join('');
+  return pageHead('funcoes',exportMenu('funcoes')+addBtn('funcao:','Novo órgão'))+stats+bar+head+`<div class="fu-list">${body}</div>`;
+};
+document.addEventListener('click',ev=>{
+  const m=ev.target.closest('[data-copymails]');
+  if(m){ev.preventDefault();ev.stopPropagation();const v=m.dataset.copymails,n=v.split(';').length;
+    (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(plural(n,'e-mail copiado','e-mails copiados')+'. Cole no campo Para do e-mail.')).catch(()=>{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(plural(n,'e-mail copiado','e-mails copiados'))}catch(_){}ta.remove()});return}
+  const b=ev.target.closest('[data-fmode]');if(b){st.f.funcoes.mode=b.dataset.fmode;render()}
+});
+
 /* ---- Agenda ---- */
 function agRows(){const f=st.f.agenda;return D.agenda.filter(a=>(!f.st||norm(a.stV)===norm(f.st)||norm(a.stA)===norm(f.st))&&matchQ([a.org,a.sei,a.ct,a.pauta,a.enc,a.orgPart.map(p=>p.nome+' '+p.cargo).join(' '),a.scpma.map(p=>p.nome).join(' ')].join(' '),f.q)).sort((a,b)=>S(a.iso).localeCompare(S(b.iso)))}
 R.agenda=()=>{
@@ -2314,6 +2390,7 @@ function saveForm(alt){
   const miss=FORM.fields.filter(f=>f.req&&!S(v[f.k]));
   if(miss.length){toast('Preencha: '+miss.map(f=>f.label).join(', '));return}
   // possível cadastro repetido: avisa uma vez; um segundo clique confirma
+  if(FORM.validate){const m=FORM.validate(v);if(m){toast(m,5000);return}}
   if(FORM.warn){const dups=FORM.warn(v)||[];const key=dups.map(x=>x.id).join(',')+'|'+norm(v.nome)+'|'+norm(v.sei);
     if(dups.length&&FORM._dupOk!==key){FORM._dupOk=key;showDup(dups,alt);return}}
   const T=FORM.target,mud=T?diffForm(FORM,v):[];
@@ -2552,6 +2629,25 @@ const EDIT={
       after:pre&&pre.entId?()=>reopenEnt(pre.entId):backId?()=>reopenEnt(backId):null,
       onDelete:r?()=>{ro.registros.splice(+i,1);st.f.roteiro.sel=-1;return 'Registro excluído: '+r.nome}:null});
   },
+  funcao(id){
+    const f=id?D.funcoes.find(x=>x.id===+id):null;
+    const cols=[{k:'nome',label:'Nome completo',full:1},{k:'email',label:'E-mail',full:1,ph:'nome@goias.gov.br'}];
+    const rf=(k,l,add)=>({k,label:l,type:'rows',card:1,need:['nome','email'],add,cols});
+    openForm({eyebrow:'Funções setoriais',title:f?tc(f.org):'Novo órgão',when:f&&f.upd,target:f,
+      values:f?{cod:f.cod,org:f.org,tit:fVal(f.tit).length?fVal(f.tit):[{}],sup:fVal(f.sup),ger:fVal(f.ger),sut:fVal(f.sut),obs:f.obs,ok:!f.conferir}:{tit:[{}],sup:[],ger:[],sut:[],ok:true},
+      fields:[{k:'cod',label:'Código do órgão',req:1,ph:'Ex.: 2400'},{k:'org',label:'Órgão',full:1,req:1},
+        {section:'Titular'},rf('tit','Titular','Adicionar titular'),
+        {section:'Suplentes'},rf('sup','Suplente(s)','Adicionar suplente'),
+        {section:'Gerentes'},rf('ger','Gerente(s)','Adicionar gerente'),
+        {section:'Superintendente'},rf('sut','Superintendente','Adicionar superintendente'),
+        {section:'Conferência'},{k:'ok',label:'Código, vínculo e e-mails conferidos',type:'check',full:1},{k:'obs',label:'Observação',type:'textarea',rows:2}],
+      validate:v=>{const c=S(v.cod);if(D.funcoes.some(x=>x!==f&&S(x.cod)===c))return 'Já existe um órgão com o código '+c+'.';return ''},
+      onSave:v=>{const data={cod:S(v.cod),org:S(v.org),tit:v.tit,sup:v.sup,ger:v.ger,sut:v.sut,obs:S(v.obs),conferir:!v.ok,upd:new Date().toISOString()};
+        if(f){Object.assign(f,data);return 'Funções setoriais atualizadas: '+tc(f.org)}
+        let nid=parseInt(S(v.cod).replace(/\D/g,''),10);if(!nid||D.funcoes.some(x=>x.id===nid))nid=uid();
+        D.funcoes.push({id:nid,...data});st.f.funcoes.q='';st.f.funcoes.st='';return 'Novo órgão em funções setoriais: '+tc(data.org)},
+      onDelete:f?()=>{D.funcoes.splice(D.funcoes.indexOf(f),1);return 'Removido das funções setoriais: '+tc(f.org)}:null});
+  },
   visita(id){
     const a=id?D.agenda.find(y=>y.id===+id):null;
     openForm({eyebrow:'Agenda de visitas',title:a?a.org:'Nova visita',when:a&&a.upd,target:a,values:a?{...a}:{stA:'Aguardando confirmação',stV:'Aguardando realização',scpma:[]},
@@ -2580,6 +2676,7 @@ function buildIndex(){
   D.entrevistas.forEach((e,i)=>idx.push({g:'Entrevistas',t:e.nome,s:`${e.org} · ${e.grau}`,h:[e.nome,e.org,e.sei].join(' '),m:e.status,ent:i}));
   D.roteiro.registros.forEach((r,i)=>idx.push({g:'Roteiro – registros',t:r.nome,s:r.extra||'registro de entrevista',h:r.nome+' '+r.extra+' '+r.proc,go:'roteiro',opts:{tab:'registros',q:'',org:'',sel:i,rot:String(rotOf(r).id)}}));
   D.agenda.forEach(a=>{idx.push({g:'Agenda de visitas',t:a.org,s:`${isoBR(a.iso)} · ${a.stV||a.stA}`,h:a.org+' '+a.sei,go:'agenda',opts:{q:a.org,st:''}});a.orgPart.concat(a.scpma).forEach(p=>idx.push({g:'Agenda de visitas',t:p.nome,s:`${p.cargo} · visita ${a.org}`,h:p.nome+' '+p.cargo,m:isoBR(a.iso),go:'agenda',opts:{q:p.nome,st:''}}))});
+  D.funcoes.forEach(f=>FROLES.forEach(([k,l])=>fVal(f[k]).forEach(p=>idx.push({g:'Funções setoriais',t:p.nome||p.email,s:`${l.replace('(s)','')} · ${tc(f.org)}`,h:[p.nome,p.email,f.org,f.cod].join(' '),m:'#'+f.cod,go:'funcoes',opts:{q:p.nome||p.email,st:''}}))));
   return idx;
 }
 let IDX=[],gSel=0,gList=[];
@@ -2829,6 +2926,12 @@ const REPORT={
       sections:[{title:'Resumo',html:T([{h:'Data',f:a=>a.iso?isoBR(a.iso):a.dataRaw},{h:'Horário',k:'hor'},{h:'Órgão',k:'org',w:'34%'},{h:'Agenda',f:a=>stTxt(a.stA),raw:1},{h:'Visita',f:a=>stTxt(a.stV),raw:1},{h:'Processo SEI',k:'sei'}],rows)}]
         .concat(rows.map(a=>({title:a.org,note:a.iso?isoBR(a.iso):'',html:visitaBlock(a)}))),file:'Agenda de visitas'};
   },
+  funcoes(){
+    const rows=funRows();const nm=l=>fVal(l).map(p=>p.nome+(S(p.email)?' · '+S(p.email):'')).join('\n');
+    return {title:'Funções setoriais',sub:'Titular, suplentes, gerentes e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',sem:'Sem titular',mail:'Titular sem e-mail',conf:'Conferir vínculo'})[st.f.funcoes.st]]:[]),landscape:1,
+      stats:[['Órgãos',rows.length],['Completos',rows.filter(x=>fStatus(x).k==='ok').length],['Sem titular',rows.filter(x=>fStatus(x).k==='sem').length],['Titular sem e-mail',rows.filter(x=>fStatus(x).k==='mail').length],['Conferir',rows.filter(x=>fStatus(x).k==='conf').length]],
+      sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente(s)',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Funcoes setoriais'};
+  },
   visita(id){const a=D.agenda.find(x=>x.id===+id);return {title:`Visita · ${a.org}`,sub:'Agenda de visitas da SCPMA',sections:[{html:visitaBlock(a)}],file:'Visita '+a.org}}
 };
 function exportMenu(v,extra=''){
@@ -2857,6 +2960,10 @@ async function exportView(v){
       ['Eixos GECEG',D.geceg.map(e=>({'Eixo':e.rn,'Nome':e.nome,'Coordenação':e.coord,'Monitor responsável':(monOf(e)||{}).resp||'','Substituto':(monOf(e)||{}).sub||'','Órgãos':e.orgaos.length}))],
       ['Entrevistas',D.entrevistas.map(e=>({'Servidor':e.nome,'Órgão':e.org,'Grau':e.grau,'Envio':isoBR(e.env),'Entrevista':isoBR(e.ent),'Resultado':e.status}))],
       ['Agenda',D.agenda.map(agX)]];name='Panorama Rede SIPOFE'}
+  if(v==='funcoes'){const fr=funRows();const col=(l,k)=>fVal(l).map(p=>S(p[k])).join('\n');
+    const base=fr.map(x=>({'COD_ORGAO':x.cod,'ORGAO':x.org,'TITULAR':col(x.tit,'nome'),'EMAIL TITULAR':col(x.tit,'email'),'SUPLENTE':col(x.sup,'nome'),'EMAIL SUPLENTE':col(x.sup,'email'),'GERENTE':col(x.ger,'nome'),'EMAIL GERENTE':col(x.ger,'email'),'SUPERINTENDENTE':col(x.sut,'nome'),'EMAIL SUPERINTENDENTE':col(x.sut,'email'),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
+    const cons=fr.map(x=>({'COD_ORGAO':x.cod,'ORGAO':x.org,'TITULAR':col(x.tit,'nome'),'SUPLENTE':col(x.sup,'nome'),'GERENTE':col(x.ger,'nome'),'SUPERINTENDENTE':col(x.sut,'nome'),'E-MAILS (TODOS)':fMails(x).join('; '),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
+    sheets=[['Base_Envio',base],['Envio_Consolidado',cons]];name='Funcoes setoriais'}
   if(v==='geceg'){gecegFiltered().forEach(e=>e.orgaos.forEach(o=>rows.push({'Eixo':e.eixo,'Coordenador':e.coord,'Monitor responsável':(monOf(e)||{}).resp||'','Monitor substituto':(monOf(e)||{}).sub||'','Código':o.cod,'Órgão':o.org,'Gestor':o.gestor,'Titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.nome).join('\n'),'E-mail do titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.email).join('\n'),'Telefone do titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.tel).join('\n'),'Suplente(s)':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.nome).join('\n'),'E-mail do suplente':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.email).join('\n'),'Telefone do suplente':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.tel).join('\n'),'Outros e-mails':o.mails.join('\n')})));if(!fullAccess())rows.forEach(r=>{delete r['Telefone do titular'];delete r['Telefone do suplente']});name='Pontos focais GECEG'}
   if(!sheets)sheets=[[name,rows]];
   try{const X=await loadXLSX();const wb=X.utils.book_new();sheets.forEach(([n,r])=>{const ws=X.utils.json_to_sheet(r.length?r:[{'':'Nenhum registro'}]);const keys=Object.keys(r[0]||{});ws['!cols']=keys.map(k=>({wch:Math.min(60,Math.max(k.length,...r.map(x=>String(x[k]==null?'':x[k]).split('\n')[0].length))+2)}));X.utils.book_append_sheet(wb,ws,n.slice(0,31))});X.writeFile(wb,name+'.xlsx');toast(sheets.length>1?`${sheets.length} abas exportadas`:rows.length+' linhas exportadas')}catch(err){toast(err.message)}
@@ -2885,7 +2992,7 @@ document.addEventListener('click',e=>{
   if(t.dataset.close!=null){tryClose();return}
   if(t.dataset.ent!=null){e.preventDefault();openEnt(+t.dataset.ent);return}
   if(t.dataset.go){let o=null;try{o=t.dataset.opts?JSON.parse(t.dataset.opts):null}catch(_){}
-    if(o){const base={contatos:{q:'',org:'',tipo:'',focal:'',fc:''},geceg:{q:'',eixo:'',fac:''},fcs:{q:'',org:'',vinc:'',lvl:''},entrevistas:{q:'',status:'',ano:'',org:'',pend:''},agenda:{q:'',st:''}}[t.dataset.go]||{};o=Object.assign({},base,o)}
+    if(o){const base={contatos:{q:'',org:'',tipo:'',focal:'',fc:''},geceg:{q:'',eixo:'',fac:''},fcs:{q:'',org:'',vinc:'',lvl:''},entrevistas:{q:'',status:'',ano:'',org:'',pend:''},agenda:{q:'',st:''},funcoes:{q:'',st:''}}[t.dataset.go]||{};o=Object.assign({},base,o)}
     go(t.dataset.go,o);return}
   if(t.dataset.mode){st.f.contatos.mode=t.dataset.mode;render();return}
   if(t.dataset.clear){Object.assign(st.f[t.dataset.clear],{q:'',org:'',tipo:'',focal:'',fc:'',status:'',ano:'',pend:'',vinc:'',lvl:'',eixo:'',fac:''});render();return}
