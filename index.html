@@ -2391,13 +2391,13 @@ function fieldHTML(f,v){
   const cls=`fl ${f.full?'full':''}`;
   const val=v==null?'':v;
   if(f.type==='check') return `<label class="fl chk ${f.full?'full':''}"><input type="checkbox" name="${f.k}" ${val?'checked':''}><span>${f.label}</span></label>`;
-  if(f.type==='textarea') return `<label class="${cls} full"><span>${f.label}${req}</span><textarea name="${f.k}" rows="${f.rows||3}" placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>${f.hint?`<em>${f.hint}</em>`:''}</label>`;
+  if(f.type==='textarea') return `<label class="${cls} full">${f.noLabel?'':`<span>${f.label}${req}</span>`}<textarea name="${f.k}" rows="${f.rows||3}" placeholder="${esc(f.ph||'')}">${esc(val)}</textarea>${f.hint?`<em>${f.hint}</em>`:''}</label>`;
   if(f.type==='lines') return `<label class="${cls} full"><span>${f.label}${req}</span><textarea name="${f.k}" rows="${f.rows||4}">${esc((val||[]).join('\n'))}</textarea><em>${f.hint||'Um item por linha'}</em></label>`;
   if(f.type==='select') return `<label class="${cls}"><span>${f.label}${req}</span><select name="${f.k}">${f.options.map(o=>{const [ov,ol]=Array.isArray(o)?o:[o,o||'—'];return `<option value="${esc(ov)}" ${String(ov)===String(val)?'selected':''}>${esc(ol)}</option>`}).join('')}</select></label>`;
   if(f.type==='combo'){const lid='dl_'+f.k;return `<label class="${cls}"><span>${f.label}${req}</span><input name="${f.k}" list="${lid}" value="${esc(val)}" autocomplete="off" placeholder="${esc(f.ph||'')}"><datalist id="${lid}">${uniq(f.options.filter(Boolean)).map(o=>`<option value="${esc(o)}">`).join('')}</datalist></label>`}
   if(f.type==='rows'){
     const rows=(val||[]);
-    return `<div class="fl full"><span>${f.label}</span><div class="rws" data-rows="${f.k}">${rows.map(r=>rowHTML(f,r)).join('')}</div><button type="button" class="btn sm ghost" data-addrow="${f.k}">${ic('plus')}${f.add||'Adicionar'}</button></div>`;
+    return `<div class="fl full">${f.noLabel?'':`<span>${f.label}</span>`}<div class="rws" data-rows="${f.k}">${rows.map(r=>rowHTML(f,r)).join('')}</div><button type="button" class="btn sm ghost" data-addrow="${f.k}">${ic('plus')}${f.add||'Adicionar'}</button></div>`;
   }
   if(f.type==='date'&&val&&!/^\d{4}-\d{2}-\d{2}$/.test(val)) return `<label class="${cls}"><span>${f.label}</span><input name="${f.k}" value="${esc(val)}"><em>Use AAAA-MM-DD ou uma observação</em></label>`;
   return `<label class="${cls}"><span>${f.label}${req}</span><input name="${f.k}" type="${f.type||'text'}" value="${esc(val)}" ${f.type==='number'?'step="any"':''} placeholder="${esc(f.ph||'')}"></label>`;
@@ -2678,7 +2678,7 @@ const EDIT={
     const f=id?D.funcoes.find(x=>x.id===+id):null;
     const cols=[{k:'nome',label:'Nome completo',full:1},{k:'email',label:'E-mail',full:1,ph:'nome@goias.gov.br'}];
     const colsWz=cols.concat([{k:'whats',label:'WhatsApp (recomendado, se houver)',full:1,ph:'(62) 90000-0000'}]);
-    const rf=(k,l,add)=>({k,label:l,type:'rows',card:1,need:['nome','email','whats'],add,cols:WZ.has(k)?colsWz:cols});
+    const rf=(k,l,add)=>({k,label:l,noLabel:1,type:'rows',card:1,need:['nome','email','whats'],add,cols:WZ.has(k)?colsWz:cols});
     openForm({eyebrow:'Dados setoriais',title:f?tc(f.org):'Novo órgão',when:f&&f.upd,target:f,
       values:f?{cod:f.cod,sigla:f.sigla||'',resp:f.mon&&f.mon.resp||'',sub:f.mon&&f.mon.sub||'',org:f.org,tit:fVal(f.tit).length?fVal(f.tit):[{}],sup:fVal(f.sup),ger:fVal(f.ger),sut:fVal(f.sut),obs:f.obs}:{tit:[{}],sup:[],ger:[],sut:[],ok:true},
       fields:[{k:'cod',label:'Código do órgão',req:1,ph:'Ex.: 2400'},{k:'sigla',label:'Sigla',ph:'Ex.: SEDUC'},{k:'org',label:'Órgão',full:1,req:1},
@@ -2687,7 +2687,7 @@ const EDIT={
         {section:'Suplentes'},rf('sup','Suplente(s)','Adicionar suplente'),
         {section:'Gerentes'},rf('ger','Gerente(s)','Adicionar gerente'),
         {section:'Superintendente'},rf('sut','Superintendente','Adicionar superintendente'),
-        {section:'Observação'},{k:'obs',label:'Observação',type:'textarea',rows:2}],
+        {section:'Observação'},{k:'obs',label:'Observação',noLabel:1,type:'textarea',rows:2}],
       validate:v=>{const c=S(v.cod);if(D.funcoes.some(x=>x!==f&&S(x.cod)===c))return 'Já existe um órgão com o código '+c+'.';return ''},
       onSave:v=>{const data={cod:S(v.cod),sigla:S(v.sigla).toUpperCase(),org:S(v.org),tit:v.tit,sup:v.sup,ger:v.ger,sut:v.sut,obs:S(v.obs),upd:new Date().toISOString(),
           mon:{resp:S(v.resp),respEmail:monMail(S(v.resp)),sub:S(v.sub),subEmail:monMail(S(v.sub))}};
