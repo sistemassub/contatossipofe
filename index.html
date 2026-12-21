@@ -973,7 +973,7 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .fu-add{all:unset;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--info);display:inline-flex;align-items:center;gap:.25rem}
 .fu-add:hover{text-decoration:underline}.fu-add svg.i{width:.875rem;height:.875rem}
 .fu-act{display:flex;flex-direction:column;gap:.375rem;align-items:stretch}
-.fu-card.s-sem,.fu-card.s-mail{box-shadow:inset 3px 0 0 var(--bad),var(--glass-sh)}
+.fu-card.s-sem,.fu-card.s-mail,.fu-card.s-inc{box-shadow:inset 3px 0 0 var(--bad),var(--glass-sh)}
 .fu-card.s-conf{box-shadow:inset 3px 0 0 var(--warn),var(--glass-sh)}
 .fu-mails{font-size:.72rem;max-width:16rem;overflow-wrap:anywhere}
 .fu-wz a{display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;color:var(--brand-ink);font-weight:600}.fu-wz svg.i{width:.8rem;height:.8rem}.fu-wz0{font-size:.6875rem}
@@ -2275,8 +2275,15 @@ const fPeople=f=>FROLES.flatMap(([k])=>fVal(f[k]));
 function fStatus(f){const t=fVal(f.tit);
   if(!t.length)return {k:'sem',l:'Sem titular — preencher',c:'bad'};
   if(!t.some(p=>EMAIL_RE.test(S(p.email))))return {k:'mail',l:'Titular sem e-mail',c:'bad'};
+  const fl=fFalta(f);if(fl.length)return {k:'inc',l:'Falta '+(fl.length>2?fl.slice(0,2).join(', ')+' +'+(fl.length-2):fl.join(' e ')),c:'bad',t:'Falta: '+fl.join(', ')};
   if(f.conferir)return {k:'conf',l:'Conferir vínculo',c:'warn'};
   return {k:'ok',l:'Completo',c:'ok'}}
+// todos os dados são obrigatórios: nome e e-mail de titular, suplente, gerente e superintendente + WhatsApp do gerente e do superintendente
+const FNOME={tit:'titular',sup:'suplente',ger:'gerente',sut:'superintendente'};
+function fFalta1(f,k){const ps=fVal(f[k]).filter(p=>S(p.nome));const o=[];if(!ps.length)return [FNOME[k]];
+  if(!ps.some(p=>EMAIL_RE.test(S(p.email))))o.push('e-mail do '+FNOME[k]);
+  if(WZ.has(k)&&!ps.some(p=>phoneInfo(p.whats)))o.push('WhatsApp do '+FNOME[k]);return o}
+const fFalta=f=>['tit','sup','ger','sut'].flatMap(k=>fFalta1(f,k));
 const fMails=f=>uniq(fPeople(f).map(p=>S(p.email).toLowerCase()).filter(m=>EMAIL_RE.test(m)));
 // ligação com os Contatos SIPOFE: mesma pessoa pelo e-mail, ou pelo nome no mesmo órgão (sigla)
 function ctIndex(){const byMail=new Map(),byName=new Map();
@@ -2289,25 +2296,25 @@ const monNomes=()=>uniq(D.funcoes.flatMap(f=>f.mon?[f.mon.resp,f.mon.sub]:[]).fi
 const monMail=n=>{for(const f of D.funcoes){if(f.mon&&f.mon.resp===n&&f.mon.respEmail)return f.mon.respEmail;if(f.mon&&f.mon.sub===n&&f.mon.subEmail)return f.mon.subEmail}return ''};
 const curto=n=>S(n).split(' ').filter(Boolean).filter((w,i,a)=>i===0||i===a.length-1).join(' ');
 function funRows(){const f=st.f.funcoes;
-  return D.funcoes.filter(x=>(!f.st||fStatus(x).k===f.st)&&(!f.mon||(x.mon&&(x.mon.resp===f.mon||x.mon.sub===f.mon)))&&matchQ([x.cod,x.sigla,x.org,tc(x.org),x.obs,x.mon&&x.mon.resp,x.mon&&x.mon.sub].concat(fPeople(x).map(p=>p.nome+' '+p.email+' '+S(p.whats))).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
+  return D.funcoes.filter(x=>(!f.st||(f.st==='conf'?!!x.conferir:fStatus(x).k===f.st))&&(!f.mon||(x.mon&&(x.mon.resp===f.mon||x.mon.sub===f.mon)))&&matchQ([x.cod,x.sigla,x.org,tc(x.org),x.obs,x.mon&&x.mon.resp,x.mon&&x.mon.sub].concat(fPeople(x).map(p=>p.nome+' '+p.email+' '+S(p.whats))).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
 function fPessoa(p,k,f,ix){const m=S(p.email);
   const nome=`<b>${esc(p.nome)||'<span class="muted">Sem nome</span>'}</b>`;
-  const mail=m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="${k==='tit'?'fu-bad':'muted'}">Sem e-mail</span>`;
+  const mail=m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="fu-bad">Sem e-mail</span>`;
   // WhatsApp: pedido para gerente e superintendente
-  const wz=WZ.has(k)?(()=>{const t=phoneInfo(p.whats);return t?`<span class="cline fu-wz"><a href="https://wa.me/${esc(t.tel.replace(/\D/g,''))}" target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">${ic('chat')}${esc(t.pretty)}</a><button class="cpy" data-copy="${esc(t.pretty)}" title="Copiar número">${ic('copy')}</button></span>`:'<span class="muted fu-wz0">Sem WhatsApp</span>'})():'';
+  const wz=WZ.has(k)?(()=>{const t=phoneInfo(p.whats);return t?`<span class="cline fu-wz"><a href="https://wa.me/${esc(t.tel.replace(/\D/g,''))}" target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">${ic('chat')}${esc(t.pretty)}</a><button class="cpy" data-copy="${esc(t.pretty)}" title="Copiar número">${ic('copy')}</button></span>`:'<span class="fu-bad fu-wz0">Sem WhatsApp</span>'})():'';
   return `<div class="fu-p">${nome}${mail}${wz}</div>`}
-function fBox(f,k,l,ix){const ps=fVal(f[k]);const miss=k==='tit'&&(!ps.length||!ps.some(p=>EMAIL_RE.test(S(p.email))));
+function fBox(f,k,l,ix){const ps=fVal(f[k]);const miss=fFalta1(f,k).length>0;
   return `<div class="fu-role ${miss?'miss':''}"><span class="fu-k">${l}</span>${ps.map(p=>fPessoa(p,k,f,ix)).join('')||(canEditF()?`<button class="fu-add" data-edit="funcao:${f.id}">${ic('plus')}Adicionar</button>`:'<span class="muted">—</span>')}</div>`}
 R.funcoes=()=>{
-  const f=st.f.funcoes;const rows=funRows();const all=D.funcoes;const cnt=k=>all.filter(x=>fStatus(x).k===k).length;
+  const f=st.f.funcoes;const rows=funRows();const all=D.funcoes;const cnt=k=>all.filter(x=>k==='conf'?!!x.conferir:fStatus(x).k===k).length;
   const mails=uniq(rows.flatMap(fMails));const ix=ctIndex();
   const mons=monNomes();const monCnt=n=>D.funcoes.filter(x=>x.mon&&x.mon.resp===n).length;
   const sc=(k,l,dot,s)=>statCell({l,dot,v:fmtN(cnt(k)),s,setf:'funcoes.st',val:f.st===k?'':k,on:f.st===k});
-  const stats=`<div class="stats">${statCell({l:'Órgãos',v:fmtN(all.length),s:'cadastrados',setf:'funcoes.st',val:'',on:!f.st})}${sc('ok','Completos','var(--ok)','prontos para envio')}${sc('sem','Sem titular','var(--bad)','preencher cadastro')}${sc('mail','Titular sem e-mail','var(--bad)','corrigir e-mail')}${sc('conf','Conferir vínculo','var(--warn)','código ou nome')}</div>`;
+  const stats=`<div class="stats">${statCell({l:'Órgãos',v:fmtN(all.length),s:'cadastrados',setf:'funcoes.st',val:'',on:!f.st})}${sc('ok','Completos','var(--ok)','todos os dados')}${sc('inc','Incompletos','var(--bad)','faltam dados')}${sc('sem','Sem titular','var(--bad)','preencher cadastro')}${sc('mail','Titular sem e-mail','var(--bad)','corrigir e-mail')}${sc('conf','Conferir vínculo','var(--warn)','código ou nome')}</div>`;
   const bar=`<section class="panel fcard"><div class="filterbar solo">
     ${search('funcoes.q',f.q,'Buscar código, órgão, nome ou e-mail')}
     <select data-f="funcoes.mon" aria-label="Monitor responsável">${opt('','Todos os monitores',f.mon)}${mons.map(n=>opt(n,n,f.mon)).join('')}</select>
-    <select data-f="funcoes.st" aria-label="Situação">${opt('','Todas as situações',f.st)}${opt('ok','Completos',f.st)}${opt('sem','Sem titular',f.st)}${opt('mail','Titular sem e-mail',f.st)}${opt('conf','Conferir vínculo',f.st)}</select>
+    <select data-f="funcoes.st" aria-label="Situação">${opt('','Todas as situações',f.st)}${opt('ok','Completos',f.st)}${opt('inc','Incompletos',f.st)}${opt('sem','Sem titular',f.st)}${opt('mail','Titular sem e-mail',f.st)}${opt('conf','Conferir vínculo',f.st)}</select>
     ${(f.q||f.st||f.mon)?`<button class="btn ghost sm" data-fclear>${ic('x')}Limpar</button>`:''}
     <span class="count">${plural(rows.length,'órgão','órgãos')} · ${plural(mails.length,'e-mail','e-mails')}</span>
     ${mails.length?`<button class="btn sm" data-copymails="${esc(mails.join('; '))}" title="Copia os e-mails da lista abaixo, separados por ponto e vírgula, para colar no Outlook">${ic('copy')}Copiar e-mails</button>`:''}
@@ -2318,9 +2325,9 @@ R.funcoes=()=>{
   if(!rows.length)body='<section class="panel"><div class="empty">Nenhum órgão encontrado com esses filtros.</div></section>';
   else if(f.mode==='env'){
     const names=l=>fVal(l).map(p=>(esc(p.nome)||'—')+(S(p.whats)?`<span class="sub mono">${esc((phoneInfo(p.whats)||{}).pretty||p.whats)}</span>`:'')).join('<br>')||'<span class="muted">—</span>';
-    body=`<section class="panel"><div class="tbl"><table><thead><tr><th>Código</th><th>Órgão</th><th>Titular</th><th>Suplente(s)</th><th>Gerente(s)</th><th>Superintendente</th><th>Monitoria SCPMA</th><th>E-mails</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<tr><td class="mono">${esc(x.cod)}</td><td class="w"><b>${esc(tc(x.org))}</b>${x.sigla?`<span class="sub">${esc(x.sigla)}</span>`:''}${x.obs?`<span class="sub">${esc(x.obs)}</span>`:''}</td><td>${names(x.tit)}</td><td>${names(x.sup)}</td><td>${names(x.ger)}</td><td>${names(x.sut)}</td><td>${x.mon?`<b>${esc(curto(x.mon.resp))}</b><span class="sub">Subst. ${esc(curto(x.mon.sub))}</span>`:'<span class="muted">—</span>'}</td><td class="fu-mails">${m.map(esc).join('<br>')||'<span class="muted">—</span>'}</td><td><span class="st ${s.c}">${esc(s.l)}</span></td><td class="num">${m.length?`<button class="ebtn" data-copymails="${esc(m.join('; '))}" title="Copiar e-mails do órgão" aria-label="Copiar e-mails do órgão">${ic('copy')}</button>`:''}${editBtn('funcao:'+x.id,'Editar órgão')}</td></tr>`}).join('')}</tbody></table></div></section>`;
+    body=`<section class="panel"><div class="tbl"><table><thead><tr><th>Código</th><th>Órgão</th><th>Titular</th><th>Suplente(s)</th><th>Gerente(s)</th><th>Superintendente</th><th>Monitoria SCPMA</th><th>E-mails</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<tr><td class="mono">${esc(x.cod)}</td><td class="w"><b>${esc(tc(x.org))}</b>${x.sigla?`<span class="sub">${esc(x.sigla)}</span>`:''}${x.obs?`<span class="sub">${esc(x.obs)}</span>`:''}</td><td>${names(x.tit)}</td><td>${names(x.sup)}</td><td>${names(x.ger)}</td><td>${names(x.sut)}</td><td>${x.mon?`<b>${esc(curto(x.mon.resp))}</b><span class="sub">Subst. ${esc(curto(x.mon.sub))}</span>`:'<span class="muted">—</span>'}</td><td class="fu-mails">${m.map(esc).join('<br>')||'<span class="muted">—</span>'}</td><td><span class="st ${s.c}"${s.t?` title="${esc(s.t)}"`:''}>${esc(s.l)}</span></td><td class="num">${m.length?`<button class="ebtn" data-copymails="${esc(m.join('; '))}" title="Copiar e-mails do órgão" aria-label="Copiar e-mails do órgão">${ic('copy')}</button>`:''}${editBtn('funcao:'+x.id,'Editar órgão')}</td></tr>`}).join('')}</tbody></table></div></section>`;
   }else body=rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<article class="panel fu-card s-${s.k}">
-      <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span>${x.sigla?`<span class="tag">${esc(x.sigla)}</span>`:''}<span class="st ${s.c}">${esc(s.l)}</span></div><h3>${esc(tc(x.org))}</h3>
+      <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span>${x.sigla?`<span class="tag">${esc(x.sigla)}</span>`:''}<span class="st ${s.c}"${s.t?` title="${esc(s.t)}"`:''}>${esc(s.l)}</span>${x.conferir&&s.k!=='conf'?'<span class="st warn">Conferir vínculo</span>':''}</div><h3>${esc(tc(x.org))}</h3>
         ${x.mon?`<div class="fu-mo">${ic('shield')}<span><b>${esc(x.mon.resp)}</b> <em>responsável</em><br>${esc(x.mon.sub)} <em>substituto(a)</em></span></div>`:''}${x.obs?`<p>${esc(x.obs)}</p>`:''}</div>
       <div class="fu-roles">${FROLES.map(([k,l])=>fBox(x,k,l,ix)).join('')}</div>
       <div class="fu-act">${canEditF()?`<button class="btn sm ${s.k==='ok'?'':'pri'}" data-edit="funcao:${x.id}">${ic(s.k==='ok'?'edit':'plus')}${s.k==='ok'?'Editar':'Preencher'}</button>`:''}${m.length?`<button class="btn sm" data-copymails="${esc(m.join('; '))}">${ic('copy')}Copiar e-mails</button>`:''}</div></article>`}).join('');
@@ -2976,7 +2983,7 @@ const REPORT={
   funcoes(){
     const rows=funRows();const nm=l=>fVal(l).map(p=>p.nome+(S(p.email)?' · '+S(p.email):'')+(S(p.whats)?' · WhatsApp '+S(p.whats):'')).join('\n');
     return {title:'Dados setoriais',sub:'Titular, suplentes, gerentes e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.mon?['Monitor: '+st.f.funcoes.mon]:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',sem:'Sem titular',mail:'Titular sem e-mail',conf:'Conferir vínculo'})[st.f.funcoes.st]]:[]),landscape:1,
-      stats:[['Órgãos',rows.length],['Completos',rows.filter(x=>fStatus(x).k==='ok').length],['Sem titular',rows.filter(x=>fStatus(x).k==='sem').length],['Titular sem e-mail',rows.filter(x=>fStatus(x).k==='mail').length],['Conferir',rows.filter(x=>fStatus(x).k==='conf').length]],
+      stats:[['Órgãos',rows.length],['Completos',rows.filter(x=>fStatus(x).k==='ok').length],['Incompletos',rows.filter(x=>fStatus(x).k==='inc').length],['Sem titular',rows.filter(x=>fStatus(x).k==='sem').length],['Titular sem e-mail',rows.filter(x=>fStatus(x).k==='mail').length],['Conferir',rows.filter(x=>fStatus(x).k==='conf').length]],
       sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente(s)',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Monitoria SCPMA',f:x=>x.mon?x.mon.resp+'\n(subst. '+x.mon.sub+')':''},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Dados setoriais'};
   },
   visita(id){const a=D.agenda.find(x=>x.id===+id);return {title:`Visita · ${a.org}`,sub:'Agenda de visitas da SCPMA',sections:[{html:visitaBlock(a)}],file:'Visita '+a.org}}
