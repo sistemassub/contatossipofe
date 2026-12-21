@@ -54,7 +54,7 @@ Regra: **uma pessoa, um cadastro**. Um pedido novo da mesma pessoa entra no cada
 |---|---|
 | `cod`, `sigla`, `org` | Código, sigla e nome do órgão |
 | `mon` | Monitoria SCPMA: `resp` e `respEmail` (monitor responsável), `sub` e `subEmail` (substituto) |
-| `tit[]`, `sup[]`, `ger[]`, `sut[]` | Titular, suplente(s), gerente(s) e superintendente: lista de `{ nome, email }` |
+| `tit[]`, `sup[]`, `ger[]`, `sut[]` | Titular, suplente(s), gerente(s) e superintendente: lista de `{ nome, email }`; gerentes e superintendente também têm `whats` (WhatsApp) |
 | `conferir` | `true` quando o código, o vínculo ou o e-mail ainda precisam ser conferidos |
 | `obs`, `origem` | Observação e de onde veio o cadastro (ex.: planilha importada) |
 

@@ -975,6 +975,7 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .fu-card.s-sem,.fu-card.s-mail{box-shadow:inset 3px 0 0 var(--bad),var(--glass-sh)}
 .fu-card.s-conf{box-shadow:inset 3px 0 0 var(--warn),var(--glass-sh)}
 .fu-mails{font-size:.72rem;max-width:16rem;overflow-wrap:anywhere}
+.fu-wz a{display:inline-flex;align-items:center;gap:.25rem;font-size:.75rem;color:var(--brand-ink);font-weight:600}.fu-wz svg.i{width:.8rem;height:.8rem}.fu-wz0{font-size:.6875rem}
 .fu-mo{display:flex;gap:.5rem;align-items:flex-start;margin-top:.5rem;font-size:.75rem;color:var(--ink-2);line-height:1.4}
 .fu-mo svg.i{color:var(--brand-ink);margin-top:.1rem;flex:none}.fu-mo em{font-style:normal;color:var(--muted)}
 .fu-ct{display:inline-flex;align-items:center;gap:.2rem;margin-left:.375rem;padding:0 .375rem;border-radius:999px;background:var(--blue-soft);color:var(--info);font-size:.625rem;font-weight:700;vertical-align:middle}
@@ -2268,7 +2269,8 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rotuse]'
 
 /* ---- Funções setoriais ---- */
 const FROLES=[['tit','Titular'],['sup','Suplente(s)'],['ger','Gerente(s)'],['sut','Superintendente']];
-const fVal=l=>(l||[]).filter(p=>S(p.nome)||S(p.email));
+const fVal=l=>(l||[]).filter(p=>S(p.nome)||S(p.email)||S(p.whats));
+const WZ=new Set(['ger','sut']);
 const fPeople=f=>FROLES.flatMap(([k])=>fVal(f[k]));
 // situação calculada a partir do que está preenchido
 function fStatus(f){const t=fVal(f.tit);
@@ -2287,12 +2289,14 @@ const fnOf=(ix,o,p)=>uniq([].concat(EMAIL_RE.test(S(p.email))?ix.get('@'+norm(p.
 const monNomes=()=>uniq(D.funcoes.flatMap(f=>f.mon?[f.mon.resp,f.mon.sub]:[]).filter(Boolean)).sort((a,b)=>a.localeCompare(b,'pt'));
 const monMail=n=>{for(const f of D.funcoes){if(f.mon&&f.mon.resp===n&&f.mon.respEmail)return f.mon.respEmail;if(f.mon&&f.mon.sub===n&&f.mon.subEmail)return f.mon.subEmail}return ''};
 const curto=n=>S(n).split(' ').filter(Boolean).filter((w,i,a)=>i===0||i===a.length-1).join(' ');
-function funRows(){const f=st.f.funcoes;return D.funcoes.filter(x=>(!f.st||fStatus(x).k===f.st)&&(!f.mon||(x.mon&&(x.mon.resp===f.mon||x.mon.sub===f.mon)))&&matchQ([x.cod,x.sigla,x.org,tc(x.org),x.obs,x.mon&&x.mon.resp,x.mon&&x.mon.sub].concat(fPeople(x).map(p=>p.nome+' '+p.email)).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
+function funRows(){const f=st.f.funcoes;return D.funcoes.filter(x=>(!f.st||fStatus(x).k===f.st)&&(!f.mon||(x.mon&&(x.mon.resp===f.mon||x.mon.sub===f.mon)))&&matchQ([x.cod,x.sigla,x.org,tc(x.org),x.obs,x.mon&&x.mon.resp,x.mon&&x.mon.sub].concat(fPeople(x).map(p=>p.nome+' '+p.email+' '+S(p.whats))).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
 function fPessoa(p,k,f,ix){const m=S(p.email);const c=ix&&ctMatch(ix,f,p);const dif=c&&EMAIL_RE.test(S(c.p.email))&&norm(c.p.email)!==norm(m);
   const nome=`<b>${esc(p.nome)||'<span class="muted">Sem nome</span>'}${c?`<span class="fu-ct" title="Também está nos Contatos SIPOFE (${esc(c.o.sigla)})">${ic('users')}Contatos</span>`:''}</b>`;
   const mail=m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="${k==='tit'?'fu-bad':'muted'}">Sem e-mail</span>`;
   const aviso=dif?`<span class="fu-diff" title="O e-mail nos Contatos SIPOFE é diferente">Nos Contatos: ${esc(c.p.email)}${canEdit()?`<button class="lnkb" data-fuse="${f.id}|${k}|${esc(norm(m))}|${esc(c.p.email)}|${esc(norm(p.nome))}" title="Usar o e-mail dos Contatos também aqui">Usar este</button>`:''}</span>`:'';
-  return `<div class="fu-p">${nome}${mail}${aviso}</div>`}
+  // WhatsApp: pedido para gerente e superintendente
+  const wz=WZ.has(k)?(()=>{const t=phoneInfo(p.whats);return t?`<span class="cline fu-wz"><a href="https://wa.me/${esc(t.tel.replace(/\D/g,''))}" target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">${ic('chat')}${esc(t.pretty)}</a><button class="cpy" data-copy="${esc(t.pretty)}" title="Copiar número">${ic('copy')}</button></span>`:'<span class="muted fu-wz0">Sem WhatsApp</span>'})():'';
+  return `<div class="fu-p">${nome}${mail}${wz}${aviso}</div>`}
 function fBox(f,k,l,ix){const ps=fVal(f[k]);const miss=k==='tit'&&(!ps.length||!ps.some(p=>EMAIL_RE.test(S(p.email))));
   return `<div class="fu-role ${miss?'miss':''}"><span class="fu-k">${l}</span>${ps.map(p=>fPessoa(p,k,f,ix)).join('')||(canEdit()?`<button class="fu-add" data-edit="funcao:${f.id}">${ic('plus')}Adicionar</button>`:'<span class="muted">—</span>')}</div>`}
 R.funcoes=()=>{
@@ -2316,7 +2320,7 @@ R.funcoes=()=>{
   let body;
   if(!rows.length)body='<section class="panel"><div class="empty">Nenhum órgão encontrado com esses filtros.</div></section>';
   else if(f.mode==='env'){
-    const names=l=>fVal(l).map(p=>esc(p.nome)||'—').join('<br>')||'<span class="muted">—</span>';
+    const names=l=>fVal(l).map(p=>(esc(p.nome)||'—')+(S(p.whats)?`<span class="sub mono">${esc((phoneInfo(p.whats)||{}).pretty||p.whats)}</span>`:'')).join('<br>')||'<span class="muted">—</span>';
     body=`<section class="panel"><div class="tbl"><table><thead><tr><th>Código</th><th>Órgão</th><th>Titular</th><th>Suplente(s)</th><th>Gerente(s)</th><th>Superintendente</th><th>Monitoria SCPMA</th><th>E-mails</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<tr><td class="mono">${esc(x.cod)}</td><td class="w"><b>${esc(tc(x.org))}</b>${x.sigla?`<span class="sub">${esc(x.sigla)}</span>`:''}${x.obs?`<span class="sub">${esc(x.obs)}</span>`:''}</td><td>${names(x.tit)}</td><td>${names(x.sup)}</td><td>${names(x.ger)}</td><td>${names(x.sut)}</td><td>${x.mon?`<b>${esc(curto(x.mon.resp))}</b><span class="sub">Subst. ${esc(curto(x.mon.sub))}</span>`:'<span class="muted">—</span>'}</td><td class="fu-mails">${m.map(esc).join('<br>')||'<span class="muted">—</span>'}</td><td><span class="st ${s.c}">${esc(s.l)}</span></td><td class="num">${m.length?`<button class="ebtn" data-copymails="${esc(m.join('; '))}" title="Copiar e-mails do órgão" aria-label="Copiar e-mails do órgão">${ic('copy')}</button>`:''}${editBtn('funcao:'+x.id,'Editar órgão')}</td></tr>`}).join('')}</tbody></table></div></section>`;
   }else body=rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<article class="panel fu-card s-${s.k}">
       <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span>${x.sigla?`<span class="tag">${esc(x.sigla)}</span>`:''}<span class="st ${s.c}">${esc(s.l)}</span></div><h3>${esc(tc(x.org))}</h3>
@@ -2673,7 +2677,8 @@ const EDIT={
   funcao(id){
     const f=id?D.funcoes.find(x=>x.id===+id):null;
     const cols=[{k:'nome',label:'Nome completo',full:1},{k:'email',label:'E-mail',full:1,ph:'nome@goias.gov.br'}];
-    const rf=(k,l,add)=>({k,label:l,type:'rows',card:1,need:['nome','email'],add,cols});
+    const colsWz=cols.concat([{k:'whats',label:'WhatsApp',full:1,ph:'(62) 90000-0000'}]);
+    const rf=(k,l,add)=>({k,label:l,type:'rows',card:1,need:['nome','email','whats'],add,cols:WZ.has(k)?colsWz:cols});
     openForm({eyebrow:'Funções setoriais',title:f?tc(f.org):'Novo órgão',when:f&&f.upd,target:f,
       values:f?{cod:f.cod,sigla:f.sigla||'',resp:f.mon&&f.mon.resp||'',sub:f.mon&&f.mon.sub||'',org:f.org,tit:fVal(f.tit).length?fVal(f.tit):[{}],sup:fVal(f.sup),ger:fVal(f.ger),sut:fVal(f.sut),obs:f.obs,ok:!f.conferir}:{tit:[{}],sup:[],ger:[],sut:[],ok:true},
       fields:[{k:'cod',label:'Código do órgão',req:1,ph:'Ex.: 2400'},{k:'sigla',label:'Sigla',ph:'Ex.: SEDUC'},{k:'org',label:'Órgão',full:1,req:1},
@@ -2975,7 +2980,7 @@ const REPORT={
         .concat(rows.map(a=>({title:a.org,note:a.iso?isoBR(a.iso):'',html:visitaBlock(a)}))),file:'Agenda de visitas'};
   },
   funcoes(){
-    const rows=funRows();const nm=l=>fVal(l).map(p=>p.nome+(S(p.email)?' · '+S(p.email):'')).join('\n');
+    const rows=funRows();const nm=l=>fVal(l).map(p=>p.nome+(S(p.email)?' · '+S(p.email):'')+(S(p.whats)?' · WhatsApp '+S(p.whats):'')).join('\n');
     return {title:'Funções setoriais',sub:'Titular, suplentes, gerentes e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.mon?['Monitor: '+st.f.funcoes.mon]:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',sem:'Sem titular',mail:'Titular sem e-mail',conf:'Conferir vínculo'})[st.f.funcoes.st]]:[]),landscape:1,
       stats:[['Órgãos',rows.length],['Completos',rows.filter(x=>fStatus(x).k==='ok').length],['Sem titular',rows.filter(x=>fStatus(x).k==='sem').length],['Titular sem e-mail',rows.filter(x=>fStatus(x).k==='mail').length],['Conferir',rows.filter(x=>fStatus(x).k==='conf').length]],
       sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente(s)',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Monitoria SCPMA',f:x=>x.mon?x.mon.resp+'\n(subst. '+x.mon.sub+')':''},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Funcoes setoriais'};
@@ -3010,8 +3015,8 @@ async function exportView(v){
       ['Agenda',D.agenda.map(agX)]];name='Panorama Rede SIPOFE'}
   if(v==='funcoes'){const fr=funRows();const col=(l,k)=>fVal(l).map(p=>S(p[k])).join('\n');
     const mo=x=>x.mon||{};
-    const base=fr.map(x=>({'COD_ORGAO':x.cod,'SIGLA':x.sigla||'','ORGAO':x.org,'MONITOR TITULAR':mo(x).resp||'','EMAIL MONITOR':mo(x).respEmail||'','SUBSTITUTO':mo(x).sub||'','EMAIL SUBSTITUTO':mo(x).subEmail||'','TITULAR':col(x.tit,'nome'),'EMAIL TITULAR':col(x.tit,'email'),'SUPLENTE':col(x.sup,'nome'),'EMAIL SUPLENTE':col(x.sup,'email'),'GERENTE':col(x.ger,'nome'),'EMAIL GERENTE':col(x.ger,'email'),'SUPERINTENDENTE':col(x.sut,'nome'),'EMAIL SUPERINTENDENTE':col(x.sut,'email'),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
-    const cons=fr.map(x=>({'COD_ORGAO':x.cod,'SIGLA':x.sigla||'','ORGAO':x.org,'MONITOR TITULAR':mo(x).resp||'','SUBSTITUTO':mo(x).sub||'','TITULAR':col(x.tit,'nome'),'SUPLENTE':col(x.sup,'nome'),'GERENTE':col(x.ger,'nome'),'SUPERINTENDENTE':col(x.sut,'nome'),'E-MAILS (TODOS)':fMails(x).join('; '),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
+    const base=fr.map(x=>({'COD_ORGAO':x.cod,'SIGLA':x.sigla||'','ORGAO':x.org,'MONITOR TITULAR':mo(x).resp||'','EMAIL MONITOR':mo(x).respEmail||'','SUBSTITUTO':mo(x).sub||'','EMAIL SUBSTITUTO':mo(x).subEmail||'','TITULAR':col(x.tit,'nome'),'EMAIL TITULAR':col(x.tit,'email'),'SUPLENTE':col(x.sup,'nome'),'EMAIL SUPLENTE':col(x.sup,'email'),'GERENTE':col(x.ger,'nome'),'EMAIL GERENTE':col(x.ger,'email'),'WHATSAPP GERENTE':col(x.ger,'whats'),'SUPERINTENDENTE':col(x.sut,'nome'),'EMAIL SUPERINTENDENTE':col(x.sut,'email'),'WHATSAPP SUPERINTENDENTE':col(x.sut,'whats'),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
+    const cons=fr.map(x=>({'COD_ORGAO':x.cod,'SIGLA':x.sigla||'','ORGAO':x.org,'MONITOR TITULAR':mo(x).resp||'','SUBSTITUTO':mo(x).sub||'','TITULAR':col(x.tit,'nome'),'SUPLENTE':col(x.sup,'nome'),'GERENTE':col(x.ger,'nome'),'SUPERINTENDENTE':col(x.sut,'nome'),'WHATSAPP (GERENTE / SUPERINTENDENTE)':fVal(x.ger).concat(fVal(x.sut)).map(p=>S(p.whats)).filter(Boolean).join('; '),'E-MAILS (TODOS)':fMails(x).join('; '),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
     const pm=monNomes().map(n=>({'Servidor':n,'E-mail':monMail(n),'Órgãos como titular':D.funcoes.filter(x=>mo(x).resp===n).map(x=>x.sigla||x.cod).join(', '),'Órgãos que substitui':D.funcoes.filter(x=>mo(x).sub===n).map(x=>x.sigla||x.cod).join(', ')}));
     sheets=[['Base_Envio',base],['Envio_Consolidado',cons],['Por monitor',pm]];name='Funcoes setoriais'}
   if(v==='geceg'){gecegFiltered().forEach(e=>e.orgaos.forEach(o=>rows.push({'Eixo':e.eixo,'Coordenador':e.coord,'Monitor responsável':(monOf(e)||{}).resp||'','Monitor substituto':(monOf(e)||{}).sub||'','Código':o.cod,'Órgão':o.org,'Gestor':o.gestor,'Titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.nome).join('\n'),'E-mail do titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.email).join('\n'),'Telefone do titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.tel).join('\n'),'Suplente(s)':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.nome).join('\n'),'E-mail do suplente':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.email).join('\n'),'Telefone do suplente':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.tel).join('\n'),'Outros e-mails':o.mails.join('\n')})));if(!fullAccess())rows.forEach(r=>{delete r['Telefone do titular'];delete r['Telefone do suplente']});name='Pontos focais GECEG'}
