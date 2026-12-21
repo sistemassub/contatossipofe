@@ -2278,11 +2278,11 @@ function fStatus(f){const t=fVal(f.tit);
   const fl=fFalta(f);if(fl.length)return {k:'inc',l:'Falta '+(fl.length>2?fl.slice(0,2).join(', ')+' +'+(fl.length-2):fl.join(' e ')),c:'bad',t:'Falta: '+fl.join(', ')};
   if(f.conferir)return {k:'conf',l:'Conferir vínculo',c:'warn'};
   return {k:'ok',l:'Completo',c:'ok'}}
-// todos os dados são obrigatórios: nome e e-mail de titular, suplente, gerente e superintendente + WhatsApp do gerente e do superintendente
+// obrigatórios: nome e e-mail de titular, suplente, gerente e superintendente (WhatsApp é recomendado, não obrigatório)
 const FNOME={tit:'titular',sup:'suplente',ger:'gerente',sut:'superintendente'};
 function fFalta1(f,k){const ps=fVal(f[k]).filter(p=>S(p.nome));const o=[];if(!ps.length)return [FNOME[k]];
   if(!ps.some(p=>EMAIL_RE.test(S(p.email))))o.push('e-mail do '+FNOME[k]);
-  if(WZ.has(k)&&!ps.some(p=>phoneInfo(p.whats)))o.push('WhatsApp do '+FNOME[k]);return o}
+  return o}
 const fFalta=f=>['tit','sup','ger','sut'].flatMap(k=>fFalta1(f,k));
 const fMails=f=>uniq(fPeople(f).map(p=>S(p.email).toLowerCase()).filter(m=>EMAIL_RE.test(m)));
 // ligação com os Contatos SIPOFE: mesma pessoa pelo e-mail, ou pelo nome no mesmo órgão (sigla)
@@ -2301,7 +2301,7 @@ function fPessoa(p,k,f,ix){const m=S(p.email);
   const nome=`<b>${esc(p.nome)||'<span class="muted">Sem nome</span>'}</b>`;
   const mail=m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="fu-bad">Sem e-mail</span>`;
   // WhatsApp: pedido para gerente e superintendente
-  const wz=WZ.has(k)?(()=>{const t=phoneInfo(p.whats);return t?`<span class="cline fu-wz"><a href="https://wa.me/${esc(t.tel.replace(/\D/g,''))}" target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">${ic('chat')}${esc(t.pretty)}</a><button class="cpy" data-copy="${esc(t.pretty)}" title="Copiar número">${ic('copy')}</button></span>`:'<span class="fu-bad fu-wz0">Sem WhatsApp</span>'})():'';
+  const wz=WZ.has(k)?(()=>{const t=phoneInfo(p.whats);return t?`<span class="cline fu-wz"><a href="https://wa.me/${esc(t.tel.replace(/\D/g,''))}" target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">${ic('chat')}${esc(t.pretty)}</a><button class="cpy" data-copy="${esc(t.pretty)}" title="Copiar número">${ic('copy')}</button></span>`:'<span class="muted fu-wz0" title="Não é obrigatório, mas é importante para contato rápido">Sem WhatsApp · <em>recomendado</em></span>'})():'';
   return `<div class="fu-p">${nome}${mail}${wz}</div>`}
 function fBox(f,k,l,ix){const ps=fVal(f[k]);const miss=fFalta1(f,k).length>0;
   return `<div class="fu-role ${miss?'miss':''}"><span class="fu-k">${l}</span>${ps.map(p=>fPessoa(p,k,f,ix)).join('')||(canEditF()?`<button class="fu-add" data-edit="funcao:${f.id}">${ic('plus')}Adicionar</button>`:'<span class="muted">—</span>')}</div>`}
@@ -2678,7 +2678,7 @@ const EDIT={
   funcao(id){
     const f=id?D.funcoes.find(x=>x.id===+id):null;
     const cols=[{k:'nome',label:'Nome completo',full:1},{k:'email',label:'E-mail',full:1,ph:'nome@goias.gov.br'}];
-    const colsWz=cols.concat([{k:'whats',label:'WhatsApp',full:1,ph:'(62) 90000-0000'}]);
+    const colsWz=cols.concat([{k:'whats',label:'WhatsApp (recomendado, se houver)',full:1,ph:'(62) 90000-0000'}]);
     const rf=(k,l,add)=>({k,label:l,type:'rows',card:1,need:['nome','email','whats'],add,cols:WZ.has(k)?colsWz:cols});
     openForm({eyebrow:'Dados setoriais',title:f?tc(f.org):'Novo órgão',when:f&&f.upd,target:f,
       values:f?{cod:f.cod,sigla:f.sigla||'',resp:f.mon&&f.mon.resp||'',sub:f.mon&&f.mon.sub||'',org:f.org,tit:fVal(f.tit).length?fVal(f.tit):[{}],sup:fVal(f.sup),ger:fVal(f.ger),sut:fVal(f.sut),obs:f.obs,ok:!f.conferir}:{tit:[{}],sup:[],ger:[],sut:[],ok:true},
