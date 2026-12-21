@@ -478,7 +478,8 @@ tr .ebtn{opacity:.55}tr:hover .ebtn{opacity:1}
 :root[data-theme="dark"] .md-list button.on{box-shadow:inset .1875rem 0 0 var(--navy)}
 :root[data-theme="dark"] .hchip:hover{color:#0D3561}
 /* ---------- acesso ---------- */
-html:not(.can-edit) [data-edit],html:not(.can-edit) .ebtn{display:none!important}
+/* Dados setoriais (funcao): botões de edição liberados a todos os usuários autorizados */
+html:not(.can-edit) [data-edit]:not([data-edit^="funcao:"]),html:not(.can-edit) .ebtn:not([data-edit^="funcao:"]){display:none!important}
 .toplogin{margin-left:.25rem}
 .savest{font-size:.7188rem;color:var(--muted);display:inline-flex;align-items:center;gap:.3rem;margin-left:.5rem}
 .savest svg.i{width:.8rem;height:.8rem}
@@ -955,7 +956,7 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .stg-more{all:unset;cursor:pointer;font-size:.75rem;font-weight:600;color:var(--info);padding:.25rem .25rem 0}
 .stg-empty{padding:.75rem;border-radius:.75rem;border:1px dashed color-mix(in srgb,var(--muted) 45%,transparent);font-size:.75rem;color:var(--muted);text-align:center}
 .hm-sec{margin-bottom:1.25rem}
-/* ---------- funções setoriais ---------- */
+/* ---------- dados setoriais ---------- */
 .fu-list{display:flex;flex-direction:column;gap:.75rem}
 .fu-card{display:grid;grid-template-columns:minmax(14rem,1.1fr) minmax(0,4fr) auto;gap:1rem;align-items:start;padding:1rem 1.125rem}
 .fu-h h3{margin:.375rem 0 0;font-size:.9375rem;line-height:1.3}
@@ -1275,6 +1276,8 @@ let SB=null,ROLE='visitante',ME=null,SNAP=new Map(),LOADED=false,LOAD_ERR='',SYN
 let VER=new Map(),RL_PEND=false,SQ=Promise.resolve();
 const ROLE_LBL={admin:'Administrador',usuario:'Usuário',visitante:'Visitante'};
 const canEdit=()=>ROLE==='admin';
+// Dados setoriais: liberado para todos os usuários autorizados (força-tarefa)
+const canEditF=()=>ROLE==='admin'||ROLE==='usuario';
 const fullAccess=()=>ROLE!=='visitante';
 const RESTRICT=new Set(['fcs','entrevistas','roteiro']);
 const allowed=v=>fullAccess()||!RESTRICT.has(v);
@@ -1445,7 +1448,7 @@ async function syncNow(){
   }finally{setTimeout(()=>SYNCING--,1500)}
 }
 function persist(what){
-  if(!canEdit()){toast('Só administradores podem editar.');return}
+  if(!canEdit()&&!canEditF()){toast('Só administradores podem editar.');return}
   derive();
   if(what){D.log=D.log||[];D.log.unshift({when:new Date().toISOString(),what,who:ME&&ME.nome});D.log=D.log.slice(0,8)}
   setSave('saving');
@@ -1535,7 +1538,7 @@ const V={
  entrar:{t:'Entrar',ic:'login',g:'Acesso',d:()=>''},
  home:{t:'Visão geral',ic:'home',g:'Início',d:()=>'Panorama da Rede SIPOFE de Planejamento: contatos, pontos focais, gratificações, entrevistas e visitas.'},
  contatos:{t:'Contatos SIPOFE',ic:'users',g:'Rede',ct:()=>D.contatos.reduce((a,o)=>a+o.pessoas.length,0),d:()=>'Pessoas de contato e pontos focais de planejamento em cada órgão e entidade.'},
- funcoes:{t:'Funções setoriais',n:'Funções setoriais',ic:'sitemap',g:'Rede',ct:()=>D.funcoes.length,d:()=>'Titular, suplentes, gerentes e superintendente da área de planejamento em cada órgão. Base para o envio de comunicados.'},
+ funcoes:{t:'Dados setoriais',n:'Dados setoriais',ic:'sitemap',g:'Rede',ct:()=>D.funcoes.length,d:()=>'Titular, suplentes, gerentes e superintendente de planejamento de cada órgão.'},
  geceg:{t:'Pontos focais GECEG',ic:'target',g:'Rede',ct:()=>D.geceg.reduce((a,e)=>a+e.orgaos.length,0),d:()=>(D.gecegTitulo||'Distribuição de eixos, órgãos e responsáveis')+'.'},
  fcs:{t:'Controle de FCs e GRGs',n:'Controle FCs/GRGs',ic:'award',g:'Gratificações',ct:()=>D.fcs.length,d:()=>'Servidores com gratificação da Rede SIPOFE – Planejamento, por órgão, nível e valor.'},
  entrevistas:{t:'Entrevistas FCs e GRGs',n:'Entrevistas',ic:'chat',g:'Gratificações',ct:()=>D.entrevistas.length,d:()=>'Acompanhamento dos processos de concessão de gratificação.'},
@@ -1662,7 +1665,7 @@ R.home=()=>{
     if(semReg)T.push({cls:'t-ent',cat:'Roteiro',t:plural(semReg,'entrevista sem registro no roteiro','entrevistas sem registro no roteiro'),meta:'Registros antigos ou entrevistas ainda não conduzidas',attr:`data-go="entrevistas" data-opts='${esc(JSON.stringify({pend:'reg'}))}'`,btn:'Ver lista'});
   }
   const fPend=D.funcoes.filter(x=>['sem','mail'].includes(fStatus(x).k));
-  if(fPend.length)T.push({cls:'t-rede',cat:'Funções',t:plural(fPend.length,'órgão sem titular com e-mail','órgãos sem titular com e-mail'),meta:fPend.slice(0,5).map(x=>tc(x.org)).join(', ')+(fPend.length>5?'…':''),attr:`data-go="funcoes" data-opts='${esc(JSON.stringify({st:fPend.every(x=>fStatus(x).k==='sem')?'sem':''}))}'`,btn:'Ver órgãos'});
+  if(fPend.length)T.push({cls:'t-rede',cat:'Dados setoriais',t:plural(fPend.length,'órgão sem titular com e-mail','órgãos sem titular com e-mail'),meta:fPend.slice(0,5).map(x=>tc(x.org)).join(', ')+(fPend.length>5?'…':''),attr:`data-go="funcoes" data-opts='${esc(JSON.stringify({st:fPend.every(x=>fStatus(x).k==='sem')?'sem':''}))}'`,btn:'Ver órgãos'});
   if(semFocal)T.push({cls:'t-rede',cat:'Rede',t:plural(semFocal,'órgão ainda sem ponto focal','órgãos ainda sem ponto focal'),meta:D.contatos.filter(o=>!o.pessoas.some(p=>p.focal)).slice(0,6).map(o=>o.sigla).join(', ')+(semFocal>6?'…':''),attr:`data-go="contatos" data-opts='${esc(JSON.stringify({focal:'sem',mode:'orgao'}))}'`,btn:'Ver órgãos'});
   const nt=T.length;
   const hoje=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});
@@ -1793,7 +1796,7 @@ R.contatos=()=>{
     const fix=fnIndex();
     const card=p=>{const ph=F?phoneInfo(p.cel):null;const fns=fnOf(fix,o,p);return `<article class="pcard ${p.focal?'is-focal':''}">
       <div class="pc-h"><span class="av">${esc(p.nome.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase())}</span><div class="pc-n"><b>${esc(p.nome)}</b><span>${esc(p.cargo||p.funcao)||'Cargo não informado'}</span></div>${editBtn('pessoa:'+o.id+':'+p.id,'Editar contato')}</div>
-      <div class="pc-tags">${p.focal?`<span class="tag focal">${ic('star')}Ponto focal</span>`:''}${fns.map(t=>`<button class="tag fn-t" data-go="funcoes" data-opts='${esc(JSON.stringify({q:p.nome}))}' title="Ver nas Funções setoriais">${ic('sitemap')}${esc(t)}</button>`).join('')}${F&&p.fc?`<span class="tag">${esc(fcShort(p.fc))}</span>`:''}${p.lot?`<span class="tag ghost" title="Lotação">${esc(p.lot)}</span>`:''}</div>
+      <div class="pc-tags">${p.focal?`<span class="tag focal">${ic('star')}Ponto focal</span>`:''}${fns.map(t=>`<button class="tag fn-t" data-go="funcoes" data-opts='${esc(JSON.stringify({q:p.nome}))}' title="Ver nos Dados setoriais">${ic('sitemap')}${esc(t)}</button>`).join('')}${F&&p.fc?`<span class="tag">${esc(fcShort(p.fc))}</span>`:''}${p.lot?`<span class="tag ghost" title="Lotação">${esc(p.lot)}</span>`:''}</div>
       <div class="pc-c"><div>${ic('mail')}${mailCell(p.email)}</div>${F?`<div>${ic('phone')}${ph?telCell(p.cel):'<span class="muted">Sem telefone</span>'}</div>`:''}</div>
     </article>`};
     body=head()+`<div class="cgrid"><section class="panel olist"><div class="ol-h">Órgãos <span>${orgs.length}</span></div><div class="md-list">${orgs.map(x=>{const fc=x.ps.filter(p=>p.focal).length;return `<button data-csel="${x.id}" class="${x.id===o.id?'on':''}"><span class="t">${esc(x.sigla)}</span><span class="d">${esc(x.ent)}</span><span class="c">${fc?ic('star'):''}${x.ps.length}</span></button>`}).join('')}</div></section>
@@ -2267,7 +2270,7 @@ R.roteiro=()=>{
 document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rotuse]');if(!b)return;ev.preventDefault();if(!canEdit())return;
   const r=rotById(+b.dataset.rotuse);D.rotAtivo=r.id;persist('Roteiro em uso nas novas entrevistas: '+r.titulo);render();toast('As próximas entrevistas usarão “'+r.titulo+'”')});
 
-/* ---- Funções setoriais ---- */
+/* ---- Dados setoriais (coleção 'funcao') ---- */
 const FROLES=[['tit','Titular'],['sup','Suplente(s)'],['ger','Gerente(s)'],['sut','Superintendente']];
 const fVal=l=>(l||[]).filter(p=>S(p.nome)||S(p.email)||S(p.whats));
 const WZ=new Set(['ger','sut']);
@@ -2294,12 +2297,12 @@ function funRows(){const f=st.f.funcoes;const ix=f.st==='dif'?ctIndex():null;con
 function fPessoa(p,k,f,ix){const m=S(p.email);const c=ix&&ctMatch(ix,f,p);const dif=c&&EMAIL_RE.test(S(c.p.email))&&norm(c.p.email)!==norm(m);
   const nome=`<b>${esc(p.nome)||'<span class="muted">Sem nome</span>'}${c?`<span class="fu-ct" title="Também está nos Contatos SIPOFE (${esc(c.o.sigla)})">${ic('users')}Contatos</span>`:''}</b>`;
   const mail=m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="${k==='tit'?'fu-bad':'muted'}">Sem e-mail</span>`;
-  const aviso=dif?`<span class="fu-diff" title="O e-mail nos Contatos SIPOFE é diferente">Nos Contatos: ${esc(c.p.email)}${canEdit()?`<button class="lnkb" data-fuse="${f.id}|${k}|${esc(norm(m))}|${esc(c.p.email)}|${esc(norm(p.nome))}" title="Usar o e-mail dos Contatos também aqui">Usar este</button>`:''}</span>`:'';
+  const aviso=dif?`<span class="fu-diff" title="O e-mail nos Contatos SIPOFE é diferente">Nos Contatos: ${esc(c.p.email)}${canEditF()?`<button class="lnkb" data-fuse="${f.id}|${k}|${esc(norm(m))}|${esc(c.p.email)}|${esc(norm(p.nome))}" title="Usar o e-mail dos Contatos também aqui">Usar este</button>`:''}</span>`:'';
   // WhatsApp: pedido para gerente e superintendente
   const wz=WZ.has(k)?(()=>{const t=phoneInfo(p.whats);return t?`<span class="cline fu-wz"><a href="https://wa.me/${esc(t.tel.replace(/\D/g,''))}" target="_blank" rel="noopener noreferrer" title="Abrir conversa no WhatsApp">${ic('chat')}${esc(t.pretty)}</a><button class="cpy" data-copy="${esc(t.pretty)}" title="Copiar número">${ic('copy')}</button></span>`:'<span class="muted fu-wz0">Sem WhatsApp</span>'})():'';
   return `<div class="fu-p">${nome}${mail}${wz}${aviso}</div>`}
 function fBox(f,k,l,ix){const ps=fVal(f[k]);const miss=k==='tit'&&(!ps.length||!ps.some(p=>EMAIL_RE.test(S(p.email))));
-  return `<div class="fu-role ${miss?'miss':''}"><span class="fu-k">${l}</span>${ps.map(p=>fPessoa(p,k,f,ix)).join('')||(canEdit()?`<button class="fu-add" data-edit="funcao:${f.id}">${ic('plus')}Adicionar</button>`:'<span class="muted">—</span>')}</div>`}
+  return `<div class="fu-role ${miss?'miss':''}"><span class="fu-k">${l}</span>${ps.map(p=>fPessoa(p,k,f,ix)).join('')||(canEditF()?`<button class="fu-add" data-edit="funcao:${f.id}">${ic('plus')}Adicionar</button>`:'<span class="muted">—</span>')}</div>`}
 R.funcoes=()=>{
   const f=st.f.funcoes;const rows=funRows();const all=D.funcoes;const cnt=k=>all.filter(x=>fStatus(x).k===k).length;
   const mails=uniq(rows.flatMap(fMails));const ix=ctIndex();
@@ -2326,8 +2329,8 @@ R.funcoes=()=>{
       <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span>${x.sigla?`<span class="tag">${esc(x.sigla)}</span>`:''}<span class="st ${s.c}">${esc(s.l)}</span></div><h3>${esc(tc(x.org))}</h3>
         ${x.mon?`<div class="fu-mo">${ic('shield')}<span><b>${esc(x.mon.resp)}</b> <em>responsável</em><br>${esc(x.mon.sub)} <em>substituto(a)</em></span></div>`:''}${x.obs?`<p>${esc(x.obs)}</p>`:''}</div>
       <div class="fu-roles">${FROLES.map(([k,l])=>fBox(x,k,l,ix)).join('')}</div>
-      <div class="fu-act">${canEdit()?`<button class="btn sm ${s.k==='ok'?'':'pri'}" data-edit="funcao:${x.id}">${ic(s.k==='ok'?'edit':'plus')}${s.k==='ok'?'Editar':'Preencher'}</button>`:''}${m.length?`<button class="btn sm" data-copymails="${esc(m.join('; '))}">${ic('copy')}Copiar e-mails</button>`:''}</div></article>`}).join('');
-  return pageHead('funcoes',exportMenu('funcoes')+addBtn('funcao:','Novo órgão'))+stats+bar+head+`<div class="fu-list">${body}</div>`;
+      <div class="fu-act">${canEditF()?`<button class="btn sm ${s.k==='ok'?'':'pri'}" data-edit="funcao:${x.id}">${ic(s.k==='ok'?'edit':'plus')}${s.k==='ok'?'Editar':'Preencher'}</button>`:''}${m.length?`<button class="btn sm" data-copymails="${esc(m.join('; '))}">${ic('copy')}Copiar e-mails</button>`:''}</div></article>`}).join('');
+  return pageHead('funcoes',exportMenu('funcoes')+(canEditF()?`<button class="btn pri" data-edit="funcao:">${ic('plus')}Novo órgão</button>`:''))+stats+bar+head+`<div class="fu-list">${body}</div>`;
 };
 document.addEventListener('click',ev=>{
   const m=ev.target.closest('[data-copymails]');
@@ -2335,8 +2338,8 @@ document.addEventListener('click',ev=>{
     (navigator.clipboard?navigator.clipboard.writeText(v):Promise.reject()).then(()=>toast(plural(n,'e-mail copiado','e-mails copiados')+'. Cole no campo Para do e-mail.')).catch(()=>{const ta=document.createElement('textarea');ta.value=v;document.body.appendChild(ta);ta.select();try{document.execCommand('copy');toast(plural(n,'e-mail copiado','e-mails copiados'))}catch(_){}ta.remove()});return}
   const b=ev.target.closest('[data-fmode]');if(b){st.f.funcoes.mode=b.dataset.fmode;render();return}
   const u=ev.target.closest('[data-fuse]');
-  if(u&&canEdit()){const [fid,k,old,novo,nm]=u.dataset.fuse.split('|');const f=D.funcoes.find(x=>x.id===+fid);const x=f&&fVal(f[k]).find(y=>norm(y.email)===old&&(old||norm(y.nome)===nm));
-    if(x){addHist(f,[{c:'E-mail de '+(x.nome||'contato'),de:S(x.email),para:novo}],{acao:'E-mail igualado ao dos Contatos SIPOFE'});x.email=novo;f.upd=new Date().toISOString();persist('E-mail igualado aos Contatos: '+(x.nome||novo));render();toast('E-mail atualizado com o dos Contatos')}return}
+  if(u&&canEditF()){const [fid,k,old,novo,nm]=u.dataset.fuse.split('|');const f=D.funcoes.find(x=>x.id===+fid);const x=f&&fVal(f[k]).find(y=>norm(y.email)===old&&(old||norm(y.nome)===nm));
+    if(x){addHist(f,[{c:'E-mail de '+(x.nome||'contato'),de:S(x.email),para:novo}],{acao:'E-mail igualado ao dos Contatos SIPOFE'});x.email=novo;f.upd=new Date().toISOString();persist('Dados setoriais · e-mail igualado aos Contatos: '+(x.nome||novo));render();toast('E-mail atualizado com o dos Contatos')}return}
   if(ev.target.closest('[data-fclear]')){Object.assign(st.f.funcoes,{q:'',st:'',mon:''});render()}
 });
 
@@ -2552,9 +2555,9 @@ const EDIT={
         {k:'focal',label:'É ponto focal do órgão',type:'check',full:1},{k:'cargo',label:'Cargo / função',full:1},{k:'lot',label:'Unidade de lotação',full:1},{k:'email',label:'E-mail'},{k:'cel',label:'Celular'},{k:'esc',label:'Escolaridade',type:'combo',options:['Superior','Médio','Pós-graduação']}],
       onSave:v=>{const dest=findOrg(v.org)||o;const data={nome:v.nome,email:v.email,cel:v.cel,fc:v.fc?fcLabel(v.fc):'',esc:v.esc,focal:v.focal,cargo:v.cargo,lot:v.lot,upd:new Date().toISOString()};
         if(p){const old=S(p.email);Object.assign(p,data);if(dest!==o){o.pessoas.splice(o.pessoas.indexOf(p),1);dest.pessoas.push(p)}
-          // e-mail corrigido nos Contatos: atualiza a mesma pessoa nas Funções setoriais
+          // e-mail corrigido nos Contatos: atualiza a mesma pessoa nos Dados setoriais
           let n=0;if(EMAIL_RE.test(S(data.email))&&norm(old)!==norm(data.email))D.funcoes.forEach(f=>FROLES.forEach(([k])=>fVal(f[k]).forEach(x=>{if((EMAIL_RE.test(old)&&norm(x.email)===norm(old))||(f.sigla&&sk(f.sigla)===sk(dest.sigla)&&norm(x.nome)===norm(data.nome)&&norm(x.email)!==norm(data.email))){x.email=S(data.email);addHist(f,[{c:'E-mail de '+(x.nome||'contato'),de:old,para:S(data.email)}],{acao:'Atualizado pelos Contatos SIPOFE'});n++}})));
-          return 'Contato atualizado: '+v.nome+(n?' · e-mail atualizado também nas Funções setoriais':'')}
+          return 'Contato atualizado: '+v.nome+(n?' · e-mail atualizado também nos Dados setoriais':'')}
         dest.pessoas.push({id:uid(),funcao:'',...data});return 'Novo contato: '+v.nome+' ('+dest.sigla+')'},
       onDelete:p?()=>{o.pessoas.splice(o.pessoas.indexOf(p),1);return 'Contato excluído: '+p.nome}:null});
   },
@@ -2679,7 +2682,7 @@ const EDIT={
     const cols=[{k:'nome',label:'Nome completo',full:1},{k:'email',label:'E-mail',full:1,ph:'nome@goias.gov.br'}];
     const colsWz=cols.concat([{k:'whats',label:'WhatsApp',full:1,ph:'(62) 90000-0000'}]);
     const rf=(k,l,add)=>({k,label:l,type:'rows',card:1,need:['nome','email','whats'],add,cols:WZ.has(k)?colsWz:cols});
-    openForm({eyebrow:'Funções setoriais',title:f?tc(f.org):'Novo órgão',when:f&&f.upd,target:f,
+    openForm({eyebrow:'Dados setoriais',title:f?tc(f.org):'Novo órgão',when:f&&f.upd,target:f,
       values:f?{cod:f.cod,sigla:f.sigla||'',resp:f.mon&&f.mon.resp||'',sub:f.mon&&f.mon.sub||'',org:f.org,tit:fVal(f.tit).length?fVal(f.tit):[{}],sup:fVal(f.sup),ger:fVal(f.ger),sut:fVal(f.sut),obs:f.obs,ok:!f.conferir}:{tit:[{}],sup:[],ger:[],sut:[],ok:true},
       fields:[{k:'cod',label:'Código do órgão',req:1,ph:'Ex.: 2400'},{k:'sigla',label:'Sigla',ph:'Ex.: SEDUC'},{k:'org',label:'Órgão',full:1,req:1},
         {section:'Monitoria SCPMA'},{k:'resp',label:'Monitor responsável',type:'combo',options:monNomes()},{k:'sub',label:'Substituto(a)',type:'combo',options:monNomes()},
@@ -2694,12 +2697,12 @@ const EDIT={
         if(f){
           // e-mail corrigido aqui: atualiza o mesmo contato nos Contatos SIPOFE (se ele tinha o e-mail antigo)
           const ix=ctIndex();let n=0;
-          FROLES.forEach(([k])=>fVal(data[k]).forEach(np=>{const op=fVal(f[k]).find(x=>norm(x.nome)===norm(np.nome));if(!op||norm(op.email)===norm(np.email)||!EMAIL_RE.test(S(np.email)))return;
-            const c=ctMatch(ix,f,op)||ctMatch(ix,f,{nome:np.nome,email:''});if(c&&norm(c.p.email)!==norm(np.email)){addHist(c.p,[{c:'E-mail',de:S(c.p.email),para:S(np.email)}],{acao:'Atualizado pelas Funções setoriais'});c.p.email=S(np.email);c.p.upd=data.upd;n++}}));
-          Object.assign(f,data);return 'Funções setoriais atualizadas: '+tc(f.org)+(n?' · '+plural(n,'e-mail atualizado','e-mails atualizados')+' também nos Contatos':'')}
+          if(canEdit())FROLES.forEach(([k])=>fVal(data[k]).forEach(np=>{const op=fVal(f[k]).find(x=>norm(x.nome)===norm(np.nome));if(!op||norm(op.email)===norm(np.email)||!EMAIL_RE.test(S(np.email)))return;
+            const c=ctMatch(ix,f,op)||ctMatch(ix,f,{nome:np.nome,email:''});if(c&&norm(c.p.email)!==norm(np.email)){addHist(c.p,[{c:'E-mail',de:S(c.p.email),para:S(np.email)}],{acao:'Atualizado pelos Dados setoriais'});c.p.email=S(np.email);c.p.upd=data.upd;n++}}));
+          Object.assign(f,data);return 'Dados setoriais atualizados: '+tc(f.org)+(n?' · '+plural(n,'e-mail atualizado','e-mails atualizados')+' também nos Contatos':'')}
         let nid=parseInt(S(v.cod).replace(/\D/g,''),10);if(!nid||D.funcoes.some(x=>x.id===nid))nid=uid();
-        D.funcoes.push({id:nid,...data});st.f.funcoes.q='';st.f.funcoes.st='';return 'Novo órgão em funções setoriais: '+tc(data.org)},
-      onDelete:f?()=>{D.funcoes.splice(D.funcoes.indexOf(f),1);return 'Removido das funções setoriais: '+tc(f.org)}:null});
+        D.funcoes.push({id:nid,...data});st.f.funcoes.q='';st.f.funcoes.st='';return 'Dados setoriais · novo órgão: '+tc(data.org)},
+      onDelete:f&&canEdit()?()=>{D.funcoes.splice(D.funcoes.indexOf(f),1);return 'Dados setoriais · órgão removido: '+tc(f.org)}:null});
   },
   visita(id){
     const a=id?D.agenda.find(y=>y.id===+id):null;
@@ -2729,7 +2732,7 @@ function buildIndex(){
   D.entrevistas.forEach((e,i)=>idx.push({g:'Entrevistas',t:e.nome,s:`${e.org} · ${e.grau}`,h:[e.nome,e.org,e.sei].join(' '),m:e.status,ent:i}));
   D.roteiro.registros.forEach((r,i)=>idx.push({g:'Roteiro – registros',t:r.nome,s:r.extra||'registro de entrevista',h:r.nome+' '+r.extra+' '+r.proc,go:'roteiro',opts:{tab:'registros',q:'',org:'',sel:i,rot:String(rotOf(r).id)}}));
   D.agenda.forEach(a=>{idx.push({g:'Agenda de visitas',t:a.org,s:`${isoBR(a.iso)} · ${a.stV||a.stA}`,h:a.org+' '+a.sei,go:'agenda',opts:{q:a.org,st:''}});a.orgPart.concat(a.scpma).forEach(p=>idx.push({g:'Agenda de visitas',t:p.nome,s:`${p.cargo} · visita ${a.org}`,h:p.nome+' '+p.cargo,m:isoBR(a.iso),go:'agenda',opts:{q:p.nome,st:''}}))});
-  D.funcoes.forEach(f=>FROLES.forEach(([k,l])=>fVal(f[k]).forEach(p=>idx.push({g:'Funções setoriais',t:p.nome||p.email,s:`${l.replace('(s)','')} · ${tc(f.org)}`,h:[p.nome,p.email,f.org,f.cod].join(' '),m:'#'+f.cod,go:'funcoes',opts:{q:p.nome||p.email,st:''}}))));
+  D.funcoes.forEach(f=>FROLES.forEach(([k,l])=>fVal(f[k]).forEach(p=>idx.push({g:'Dados setoriais',t:p.nome||p.email,s:`${l.replace('(s)','')} · ${tc(f.org)}`,h:[p.nome,p.email,f.org,f.cod].join(' '),m:'#'+f.cod,go:'funcoes',opts:{q:p.nome||p.email,st:''}}))));
   return idx;
 }
 let IDX=[],gSel=0,gList=[];
@@ -2981,9 +2984,9 @@ const REPORT={
   },
   funcoes(){
     const rows=funRows();const nm=l=>fVal(l).map(p=>p.nome+(S(p.email)?' · '+S(p.email):'')+(S(p.whats)?' · WhatsApp '+S(p.whats):'')).join('\n');
-    return {title:'Funções setoriais',sub:'Titular, suplentes, gerentes e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.mon?['Monitor: '+st.f.funcoes.mon]:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',sem:'Sem titular',mail:'Titular sem e-mail',conf:'Conferir vínculo'})[st.f.funcoes.st]]:[]),landscape:1,
+    return {title:'Dados setoriais',sub:'Titular, suplentes, gerentes e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.mon?['Monitor: '+st.f.funcoes.mon]:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',sem:'Sem titular',mail:'Titular sem e-mail',conf:'Conferir vínculo'})[st.f.funcoes.st]]:[]),landscape:1,
       stats:[['Órgãos',rows.length],['Completos',rows.filter(x=>fStatus(x).k==='ok').length],['Sem titular',rows.filter(x=>fStatus(x).k==='sem').length],['Titular sem e-mail',rows.filter(x=>fStatus(x).k==='mail').length],['Conferir',rows.filter(x=>fStatus(x).k==='conf').length]],
-      sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente(s)',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Monitoria SCPMA',f:x=>x.mon?x.mon.resp+'\n(subst. '+x.mon.sub+')':''},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Funcoes setoriais'};
+      sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente(s)',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Monitoria SCPMA',f:x=>x.mon?x.mon.resp+'\n(subst. '+x.mon.sub+')':''},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Dados setoriais'};
   },
   visita(id){const a=D.agenda.find(x=>x.id===+id);return {title:`Visita · ${a.org}`,sub:'Agenda de visitas da SCPMA',sections:[{html:visitaBlock(a)}],file:'Visita '+a.org}}
 };
@@ -3018,7 +3021,7 @@ async function exportView(v){
     const base=fr.map(x=>({'COD_ORGAO':x.cod,'SIGLA':x.sigla||'','ORGAO':x.org,'MONITOR TITULAR':mo(x).resp||'','EMAIL MONITOR':mo(x).respEmail||'','SUBSTITUTO':mo(x).sub||'','EMAIL SUBSTITUTO':mo(x).subEmail||'','TITULAR':col(x.tit,'nome'),'EMAIL TITULAR':col(x.tit,'email'),'SUPLENTE':col(x.sup,'nome'),'EMAIL SUPLENTE':col(x.sup,'email'),'GERENTE':col(x.ger,'nome'),'EMAIL GERENTE':col(x.ger,'email'),'WHATSAPP GERENTE':col(x.ger,'whats'),'SUPERINTENDENTE':col(x.sut,'nome'),'EMAIL SUPERINTENDENTE':col(x.sut,'email'),'WHATSAPP SUPERINTENDENTE':col(x.sut,'whats'),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
     const cons=fr.map(x=>({'COD_ORGAO':x.cod,'SIGLA':x.sigla||'','ORGAO':x.org,'MONITOR TITULAR':mo(x).resp||'','SUBSTITUTO':mo(x).sub||'','TITULAR':col(x.tit,'nome'),'SUPLENTE':col(x.sup,'nome'),'GERENTE':col(x.ger,'nome'),'SUPERINTENDENTE':col(x.sut,'nome'),'WHATSAPP (GERENTE / SUPERINTENDENTE)':fVal(x.ger).concat(fVal(x.sut)).map(p=>S(p.whats)).filter(Boolean).join('; '),'E-MAILS (TODOS)':fMails(x).join('; '),'STATUS':fStatus(x).l,'OBSERVAÇÃO':x.obs||''}));
     const pm=monNomes().map(n=>({'Servidor':n,'E-mail':monMail(n),'Órgãos como titular':D.funcoes.filter(x=>mo(x).resp===n).map(x=>x.sigla||x.cod).join(', '),'Órgãos que substitui':D.funcoes.filter(x=>mo(x).sub===n).map(x=>x.sigla||x.cod).join(', ')}));
-    sheets=[['Base_Envio',base],['Envio_Consolidado',cons],['Por monitor',pm]];name='Funcoes setoriais'}
+    sheets=[['Base_Envio',base],['Envio_Consolidado',cons],['Por monitor',pm]];name='Dados setoriais'}
   if(v==='geceg'){gecegFiltered().forEach(e=>e.orgaos.forEach(o=>rows.push({'Eixo':e.eixo,'Coordenador':e.coord,'Monitor responsável':(monOf(e)||{}).resp||'','Monitor substituto':(monOf(e)||{}).sub||'','Código':o.cod,'Órgão':o.org,'Gestor':o.gestor,'Titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.nome).join('\n'),'E-mail do titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.email).join('\n'),'Telefone do titular':o.reps.filter(r=>/^tit/i.test(r.papel)).map(r=>r.tel).join('\n'),'Suplente(s)':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.nome).join('\n'),'E-mail do suplente':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.email).join('\n'),'Telefone do suplente':o.reps.filter(r=>!/^tit/i.test(r.papel)).map(r=>r.tel).join('\n'),'Outros e-mails':o.mails.join('\n')})));if(!fullAccess())rows.forEach(r=>{delete r['Telefone do titular'];delete r['Telefone do suplente']});name='Pontos focais GECEG'}
   if(!sheets)sheets=[[name,rows]];
   try{const X=await loadXLSX();const wb=X.utils.book_new();sheets.forEach(([n,r])=>{const ws=X.utils.json_to_sheet(r.length?r:[{'':'Nenhum registro'}]);const keys=Object.keys(r[0]||{});ws['!cols']=keys.map(k=>({wch:Math.min(60,Math.max(k.length,...r.map(x=>String(x[k]==null?'':x[k]).split('\n')[0].length))+2)}));X.utils.book_append_sheet(wb,ws,n.slice(0,31))});X.writeFile(wb,name+'.xlsx');toast(sheets.length>1?`${sheets.length} abas exportadas`:rows.length+' linhas exportadas')}catch(err){toast(err.message)}
@@ -3028,7 +3031,7 @@ async function exportView(v){
 document.addEventListener('click',e=>{
   const fe=e.target.closest('[data-edit],[data-fsave],[data-fdel],[data-addrow],[data-delrow]');
   if(fe){e.preventDefault();e.stopPropagation();
-    if(fe.dataset.edit!=null){if(!canEdit()){toast('Só administradores podem editar.');return}const [type,...args]=fe.dataset.edit.split(':');EDIT[type](...args.map(x=>x===''?null:x));return}
+    if(fe.dataset.edit!=null){if(!canEdit()&&!(canEditF()&&/^funcao:/.test(fe.dataset.edit))){toast('Só administradores podem editar.');return}const [type,...args]=fe.dataset.edit.split(':');EDIT[type](...args.map(x=>x===''?null:x));return}
     if(fe.dataset.fsave!=null){saveForm(fe.dataset.fsave==='alt');return}
     if(fe.dataset.fdel!=null){delForm(fe);return}
     if(fe.dataset.addrow){const f=FORM.fields.find(x=>x.k===fe.dataset.addrow);const box=document.querySelector(`[data-rows="${f.k}"]`);box.insertAdjacentHTML('beforeend',rowHTML(f,{}));const ins=box.lastElementChild.querySelector('input');ins&&ins.focus();return}

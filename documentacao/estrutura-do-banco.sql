@@ -93,3 +93,12 @@ alter publication supabase_realtime add table public.sipofe_docs;
 
 -- Observação: existiu uma função pública "sipofe_publico" para o antigo modo visitante.
 -- Ela foi desativada (sem permissão de uso) e não é necessária numa migração.
+
+-- Dados setoriais (coleção 'funcao'): qualquer usuário autorizado pode incluir e editar
+-- (excluir continua só com administradores)
+create policy "sipofe_funcao_inserir" on public.sipofe_docs for insert to authenticated
+  with check (colecao = 'funcao' and sipofe_usuario());
+create policy "sipofe_funcao_editar" on public.sipofe_docs for update to authenticated
+  using (colecao = 'funcao' and sipofe_usuario()) with check (colecao = 'funcao' and sipofe_usuario());
+create policy "sipofe_log_inserir_usuario" on public.sipofe_log for insert to authenticated
+  with check (sipofe_usuario() and quem = agenda_my_username() and o_que like 'Dados setoriais%');

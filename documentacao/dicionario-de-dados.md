@@ -49,7 +49,7 @@ Regra: **uma pessoa, um cadastro**. Um pedido novo da mesma pessoa entra no cada
 ## `visita` · Agenda de visitas
 `iso` (data AAAA-MM-DD), `hor`, `org`, `stA` (situação da agenda), `stV` (situação da visita), `sei`, `ct` (contato no órgão), `pauta`, `enc` (encaminhamentos), `orgPart[]` e `scpma[]` (participantes: `nome`, `cargo`).
 
-## `funcao` · Funções setoriais (um item por órgão; `id` = código do órgão)
+## `funcao` · Dados setoriais (um item por órgão; `id` = código do órgão)
 | Campo | O que é |
 |---|---|
 | `cod`, `sigla`, `org` | Código, sigla e nome do órgão |
