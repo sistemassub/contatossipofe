@@ -2289,7 +2289,8 @@ const fnOf=(ix,o,p)=>uniq([].concat(EMAIL_RE.test(S(p.email))?ix.get('@'+norm(p.
 const monNomes=()=>uniq(D.funcoes.flatMap(f=>f.mon?[f.mon.resp,f.mon.sub]:[]).filter(Boolean)).sort((a,b)=>a.localeCompare(b,'pt'));
 const monMail=n=>{for(const f of D.funcoes){if(f.mon&&f.mon.resp===n&&f.mon.respEmail)return f.mon.respEmail;if(f.mon&&f.mon.sub===n&&f.mon.subEmail)return f.mon.subEmail}return ''};
 const curto=n=>S(n).split(' ').filter(Boolean).filter((w,i,a)=>i===0||i===a.length-1).join(' ');
-function funRows(){const f=st.f.funcoes;return D.funcoes.filter(x=>(!f.st||fStatus(x).k===f.st)&&(!f.mon||(x.mon&&(x.mon.resp===f.mon||x.mon.sub===f.mon)))&&matchQ([x.cod,x.sigla,x.org,tc(x.org),x.obs,x.mon&&x.mon.resp,x.mon&&x.mon.sub].concat(fPeople(x).map(p=>p.nome+' '+p.email+' '+S(p.whats))).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
+function funRows(){const f=st.f.funcoes;const ix=f.st==='dif'?ctIndex():null;const dif=x=>fPeople(x).some(p=>{const c=ctMatch(ix,x,p);return c&&EMAIL_RE.test(S(c.p.email))&&norm(c.p.email)!==norm(p.email)});
+  return D.funcoes.filter(x=>(!f.st||(f.st==='dif'?dif(x):fStatus(x).k===f.st))&&(!f.mon||(x.mon&&(x.mon.resp===f.mon||x.mon.sub===f.mon)))&&matchQ([x.cod,x.sigla,x.org,tc(x.org),x.obs,x.mon&&x.mon.resp,x.mon&&x.mon.sub].concat(fPeople(x).map(p=>p.nome+' '+p.email+' '+S(p.whats))).join(' '),f.q)).sort((a,b)=>(parseInt(a.cod,10)||0)-(parseInt(b.cod,10)||0))}
 function fPessoa(p,k,f,ix){const m=S(p.email);const c=ix&&ctMatch(ix,f,p);const dif=c&&EMAIL_RE.test(S(c.p.email))&&norm(c.p.email)!==norm(m);
   const nome=`<b>${esc(p.nome)||'<span class="muted">Sem nome</span>'}${c?`<span class="fu-ct" title="Também está nos Contatos SIPOFE (${esc(c.o.sigla)})">${ic('users')}Contatos</span>`:''}</b>`;
   const mail=m?(EMAIL_RE.test(m)?`<span class="cline"><a class="lnk" href="mailto:${esc(m)}" title="${esc(m)}">${esc(m)}</a><button class="cpy" data-copy="${esc(m)}" title="Copiar e-mail">${ic('copy')}</button></span>`:`<span class="fu-bad">${esc(m)} · e-mail inválido</span>`):`<span class="${k==='tit'?'fu-bad':'muted'}">Sem e-mail</span>`;
@@ -2309,13 +2310,12 @@ R.funcoes=()=>{
   const bar=`<section class="panel fcard"><div class="filterbar solo">
     ${search('funcoes.q',f.q,'Buscar código, órgão, nome ou e-mail')}
     <select data-f="funcoes.mon" aria-label="Monitor responsável">${opt('','Todos os monitores',f.mon)}${mons.map(n=>opt(n,n,f.mon)).join('')}</select>
-    <select data-f="funcoes.st" aria-label="Situação">${opt('','Todas as situações',f.st)}${opt('ok','Completos',f.st)}${opt('sem','Sem titular',f.st)}${opt('mail','Titular sem e-mail',f.st)}${opt('conf','Conferir vínculo',f.st)}</select>
+    <select data-f="funcoes.st" aria-label="Situação">${opt('','Todas as situações',f.st)}${opt('ok','Completos',f.st)}${opt('sem','Sem titular',f.st)}${opt('mail','Titular sem e-mail',f.st)}${opt('conf','Conferir vínculo',f.st)}${opt('dif','E-mail diferente dos Contatos',f.st)}</select>
     ${(f.q||f.st||f.mon)?`<button class="btn ghost sm" data-fclear>${ic('x')}Limpar</button>`:''}
     <span class="count">${plural(rows.length,'órgão','órgãos')} · ${plural(mails.length,'e-mail','e-mails')}</span>
     ${mails.length?`<button class="btn sm" data-copymails="${esc(mails.join('; '))}" title="Copia os e-mails da lista abaixo, separados por ponto e vírgula, para colar no Outlook">${ic('copy')}Copiar e-mails</button>`:''}
   </div>
-  <div class="fu-mons"><span>Monitores SCPMA</span>${mons.map(n=>`<button class="fu-mon ${f.mon===n?'on':''}" data-setf="funcoes.mon" data-val="${f.mon===n?'':esc(n)}" title="${esc(n)}: responsável por ${monCnt(n)} órgãos">${esc(curto(n))}<b>${monCnt(n)}</b></button>`).join('')}</div>
-  <div class="fu-lig">${ic('users')}<span><b>${plural(nLig,'pessoa','pessoas')}</b> também ${nLig===1?'está':'estão'} nos Contatos SIPOFE${nDif?` · <b class="fu-bad">${plural(nDif,'com e-mail diferente ou faltando','com e-mail diferente ou faltando')}</b> (o cartão mostra e oferece “Usar este”)`:''}. Corrigir o e-mail em um lugar atualiza o outro.</span></div></section>`;
+  </section>`;
   const head=`<div class="lhead"><span class="count">${f.mode==='env'?'Uma linha por órgão, pronta para envio':'Clique em Preencher ou Editar para atualizar um órgão'}</span><div class="seg"><button data-fmode="dir" class="${f.mode!=='env'?'on':''}">${ic('building')}Diretório</button><button data-fmode="env" class="${f.mode==='env'?'on':''}">${ic('rows')}Envio consolidado</button></div></div>`;
   let body;
   if(!rows.length)body='<section class="panel"><div class="empty">Nenhum órgão encontrado com esses filtros.</div></section>';
