@@ -1534,7 +1534,7 @@ const V={
  entrar:{t:'Entrar',ic:'login',g:'Acesso',d:()=>''},
  home:{t:'Visão geral',ic:'home',g:'Início',d:()=>'Panorama da Rede SIPOFE de Planejamento: contatos, pontos focais, gratificações, entrevistas e visitas.'},
  contatos:{t:'Contatos SIPOFE',ic:'users',g:'Rede',ct:()=>D.contatos.reduce((a,o)=>a+o.pessoas.length,0),d:()=>'Pessoas de contato e pontos focais de planejamento em cada órgão e entidade.'},
- funcoes:{t:'Dados setoriais',n:'Dados setoriais',ic:'sitemap',g:'Rede',ct:()=>D.funcoes.length,d:()=>'Titular, suplentes, gerentes e superintendente de planejamento de cada órgão.'},
+ funcoes:{t:'Dados setoriais',n:'Dados setoriais',ic:'sitemap',g:'Rede',ct:()=>D.funcoes.length,d:()=>'Titular, suplentes, gerente e superintendente de planejamento de cada órgão.'},
  geceg:{t:'Pontos focais GECEG',ic:'target',g:'Rede',ct:()=>D.geceg.reduce((a,e)=>a+e.orgaos.length,0),d:()=>(D.gecegTitulo||'Distribuição de eixos, órgãos e responsáveis')+'.'},
  fcs:{t:'Controle de FCs e GRGs',n:'Controle FCs/GRGs',ic:'award',g:'Gratificações',ct:()=>D.fcs.length,d:()=>'Servidores com gratificação da Rede SIPOFE – Planejamento, por órgão, nível e valor.'},
  entrevistas:{t:'Entrevistas FCs e GRGs',n:'Entrevistas',ic:'chat',g:'Gratificações',ct:()=>D.entrevistas.length,d:()=>'Acompanhamento dos processos de concessão de gratificação.'},
@@ -2267,7 +2267,7 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rotuse]'
   const r=rotById(+b.dataset.rotuse);D.rotAtivo=r.id;persist('Roteiro em uso nas novas entrevistas: '+r.titulo);render();toast('As próximas entrevistas usarão “'+r.titulo+'”')});
 
 /* ---- Dados setoriais (coleção 'funcao') ---- */
-const FROLES=[['tit','Titular'],['sup','Suplente(s)'],['ger','Gerente(s)'],['sut','Superintendente']];
+const FROLES=[['tit','Titular'],['sup','Suplente(s)'],['ger','Gerente'],['sut','Superintendente']];
 const fVal=l=>(l||[]).filter(p=>S(p.nome)||S(p.email)||S(p.whats));
 const WZ=new Set(['ger','sut']);
 const fPeople=f=>FROLES.flatMap(([k])=>fVal(f[k]));
@@ -2324,7 +2324,7 @@ R.funcoes=()=>{
   if(!rows.length)body='<section class="panel"><div class="empty">Nenhum órgão encontrado com esses filtros.</div></section>';
   else if(f.mode==='env'){
     const names=l=>fVal(l).map(p=>(esc(p.nome)||'—')+(S(p.whats)?`<span class="sub mono">${esc((phoneInfo(p.whats)||{}).pretty||p.whats)}</span>`:'')).join('<br>')||'<span class="muted">—</span>';
-    body=`<section class="panel"><div class="tbl"><table><thead><tr><th>Código</th><th>Órgão</th><th>Titular</th><th>Suplente(s)</th><th>Gerente(s)</th><th>Superintendente</th><th>Monitoria SCPMA</th><th>E-mails</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<tr><td class="mono">${esc(x.cod)}</td><td class="w"><b>${esc(tc(x.org))}</b>${x.sigla?`<span class="sub">${esc(x.sigla)}</span>`:''}${x.obs?`<span class="sub">${esc(x.obs)}</span>`:''}</td><td>${names(x.tit)}</td><td>${names(x.sup)}</td><td>${names(x.ger)}</td><td>${names(x.sut)}</td><td>${x.mon?`<b>${esc(curto(x.mon.resp))}</b><span class="sub">Subst. ${esc(curto(x.mon.sub))}</span>`:'<span class="muted">—</span>'}</td><td class="fu-mails">${m.map(esc).join('<br>')||'<span class="muted">—</span>'}</td><td><span class="st ${s.c}"${s.t?` title="${esc(s.t)}"`:''}>${esc(s.l)}</span></td><td class="num">${m.length?`<button class="ebtn" data-copymails="${esc(m.join('; '))}" title="Copiar e-mails do órgão" aria-label="Copiar e-mails do órgão">${ic('copy')}</button>`:''}${editBtn('funcao:'+x.id,'Editar órgão')}</td></tr>`}).join('')}</tbody></table></div></section>`;
+    body=`<section class="panel"><div class="tbl"><table><thead><tr><th>Código</th><th>Órgão</th><th>Titular</th><th>Suplente(s)</th><th>Gerente</th><th>Superintendente</th><th>Monitoria SCPMA</th><th>E-mails</th><th>Situação</th><th></th></tr></thead><tbody>${rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<tr><td class="mono">${esc(x.cod)}</td><td class="w"><b>${esc(tc(x.org))}</b>${x.sigla?`<span class="sub">${esc(x.sigla)}</span>`:''}${x.obs?`<span class="sub">${esc(x.obs)}</span>`:''}</td><td>${names(x.tit)}</td><td>${names(x.sup)}</td><td>${names(x.ger)}</td><td>${names(x.sut)}</td><td>${x.mon?`<b>${esc(curto(x.mon.resp))}</b><span class="sub">Subst. ${esc(curto(x.mon.sub))}</span>`:'<span class="muted">—</span>'}</td><td class="fu-mails">${m.map(esc).join('<br>')||'<span class="muted">—</span>'}</td><td><span class="st ${s.c}"${s.t?` title="${esc(s.t)}"`:''}>${esc(s.l)}</span></td><td class="num">${m.length?`<button class="ebtn" data-copymails="${esc(m.join('; '))}" title="Copiar e-mails do órgão" aria-label="Copiar e-mails do órgão">${ic('copy')}</button>`:''}${editBtn('funcao:'+x.id,'Editar órgão')}</td></tr>`}).join('')}</tbody></table></div></section>`;
   }else body=rows.map(x=>{const s=fStatus(x),m=fMails(x);return `<article class="panel fu-card s-${s.k}">
       <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span>${x.sigla?`<span class="tag">${esc(x.sigla)}</span>`:''}${s.k==='ok'?`<span class="st ok">Completo</span>`:''}</div><h3>${esc(tc(x.org))}</h3>
         ${x.mon?`<div class="fu-mo">${ic('shield')}<span><b>${esc(x.mon.resp)}</b> <em>responsável</em><br>${esc(x.mon.sub)} <em>substituto(a)</em></span></div>`:''}${x.obs?`<p>${esc(x.obs)}</p>`:''}</div>
@@ -2685,7 +2685,7 @@ const EDIT={
         {section:'Monitoria SCPMA'},{k:'resp',label:'Monitor responsável',type:'combo',options:monNomes()},{k:'sub',label:'Substituto(a)',type:'combo',options:monNomes()},
         {section:'Titular'},rf('tit','Titular','Adicionar titular'),
         {section:'Suplentes'},rf('sup','Suplente(s)','Adicionar suplente'),
-        {section:'Gerentes'},rf('ger','Gerente(s)','Adicionar gerente'),
+        {section:'Gerente'},rf('ger','Gerente','Adicionar gerente'),
         {section:'Superintendente'},rf('sut','Superintendente','Adicionar superintendente'),
         {section:'Observação'},{k:'obs',label:'Observação',noLabel:1,type:'textarea',rows:2}],
       validate:v=>{const c=S(v.cod);if(D.funcoes.some(x=>x!==f&&S(x.cod)===c))return 'Já existe um órgão com o código '+c+'.';return ''},
@@ -2981,9 +2981,9 @@ const REPORT={
   },
   funcoes(){
     const rows=funRows();const nm=l=>fVal(l).map(p=>p.nome+(S(p.email)?' · '+S(p.email):'')+(S(p.whats)?' · WhatsApp '+S(p.whats):'')).join('\n');
-    return {title:'Dados setoriais',sub:'Titular, suplentes, gerentes e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.mon?['Monitor: '+st.f.funcoes.mon]:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',inc:'Incompletos'})[st.f.funcoes.st]]:[]).concat(st.f.funcoes.falta?['Falta: '+({tit:'titular',sup:'suplente',ger:'gerente',sut:'superintendente',email:'algum e-mail'})[st.f.funcoes.falta]]:[]),landscape:1,
+    return {title:'Dados setoriais',sub:'Titular, suplentes, gerente e superintendente da área de planejamento',filters:(st.f.funcoes.q?['Busca: “'+st.f.funcoes.q+'”']:[]).concat(st.f.funcoes.mon?['Monitor: '+st.f.funcoes.mon]:[]).concat(st.f.funcoes.st?['Situação: '+({ok:'Completos',inc:'Incompletos'})[st.f.funcoes.st]]:[]).concat(st.f.funcoes.falta?['Falta: '+({tit:'titular',sup:'suplente',ger:'gerente',sut:'superintendente',email:'algum e-mail'})[st.f.funcoes.falta]]:[]),landscape:1,
       stats:[['Órgãos',rows.length],['Completos',rows.filter(x=>fStatus(x).k==='ok').length],['Incompletos',rows.filter(x=>fStatus(x).k==='inc').length],['Sem superintendente',rows.filter(x=>fTem(x,'sut')).length]],
-      sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente(s)',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Monitoria SCPMA',f:x=>x.mon?x.mon.resp+'\n(subst. '+x.mon.sub+')':''},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Dados setoriais'};
+      sections:[{html:T([{h:'Código',k:'cod'},{h:'Órgão',f:x=>tc(x.org),w:'18%'},{h:'Titular',f:x=>nm(x.tit)},{h:'Suplente(s)',f:x=>nm(x.sup)},{h:'Gerente',f:x=>nm(x.ger)},{h:'Superintendente',f:x=>nm(x.sut)},{h:'Monitoria SCPMA',f:x=>x.mon?x.mon.resp+'\n(subst. '+x.mon.sub+')':''},{h:'Situação',f:x=>fStatus(x).l}],rows)}],file:'Dados setoriais'};
   },
   visita(id){const a=D.agenda.find(x=>x.id===+id);return {title:`Visita · ${a.org}`,sub:'Agenda de visitas da SCPMA',sections:[{html:visitaBlock(a)}],file:'Visita '+a.org}}
 };
