@@ -1375,15 +1375,27 @@ async function fetchAll(){
   }
   D=buildFromRows(rows);derive();SNAP=docsOf();LOADED=true;LOAD_ERR='';
 }
+// Hub SCPMA e Conecta ficam no mesmo endereço e usam a MESMA sessão: quem já entrou no Hub entra direto aqui.
+// A trava entre abas do supabase-js fica desligada: com o Hub aberto em outra aba, as duas disputavam a trava
+// e o Conecta parava logo depois de aceitar a senha.
+function makeClient(){const c=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:false,lock:async(_n,_t,fn)=>await fn()}});
+  // entrou (ou saiu) no Hub em outra aba: o Conecta acompanha
+  c.auth.onAuthStateChange((ev,ses)=>{if(LOGGING)return;
+    if(ev==='SIGNED_IN'&&ses&&ROLE==='visitante')setTimeout(()=>loadInitial().then(()=>{if(ROLE!=='visitante'){document.documentElement.classList.remove('auth-only');if(st.view==='entrar')go('home')}}),300);
+    if(ev==='SIGNED_OUT'&&ROLE!=='visitante'){ROLE='visitante';ME=null;D=emptyD();closeAll();go('entrar')}});
+  return c}
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error('O servidor demorou para responder. Atualize a página (Ctrl + Shift + R) e tente de novo.')),ms))]);
+let LOGGING=false;
 async function loadInitial(){
   LOADED=false;render();
   try{
     await loadSupabaseLib();
-    SB=SB||window.supabase.createClient(SUPA_URL,SUPA_KEY);
-    const {data:{session}}=await SB.auth.getSession();
-    await resolveRole(session);
+    SB=SB||makeClient();
+    const {data:{session}}=await withTimeout(SB.auth.getSession(),15000);
+    await withTimeout(resolveRole(session),15000);
     // sem modo visitante: sem login válido, nenhum dado é carregado
-    if(ROLE==='visitante'){if(session)try{await SB.auth.signOut()}catch(_){}D=emptyD();LOADED=true;LOAD_ERR=''}
+    // (não encerra a sessão: ela é a mesma do Hub SCPMA, que continua aberto)
+    if(ROLE==='visitante'){D=emptyD();LOADED=true;LOAD_ERR=''}
     else{await fetchAll();watchChanges()}
   }catch(e){console.error(e);LOAD_ERR=e.message||String(e);LOADED=true}
   st.home.org=null;render();
@@ -1396,14 +1408,14 @@ function watchChanges(){
     if(SYNCING)return;clearTimeout(rlT);rlT=setTimeout(async()=>{if($('#drawer').classList.contains('on')||$('#conduct.on')){RL_PEND=true;return}try{await fetchAll();render()}catch(e){}},700)}).subscribe();
 }
 async function doLogin(user,pass){
-  const {error}=await SB.auth.signInWithPassword({email:authEmail(user),password:pass});
+  const {data:li,error}=await withTimeout(SB.auth.signInWithPassword({email:authEmail(user),password:pass}),20000);
   if(error)throw new Error(/invalid/i.test(error.message)?'Usuário ou senha incorretos.':error.message);
-  const {data:{session}}=await SB.auth.getSession();
-  await resolveRole(session);
-  if(ROLE==='visitante'){const sem=ME&&ME.semAcesso;try{await SB.auth.signOut()}catch(_){}ME=null;throw new Error(sem?'Seu usuário não tem acesso ao Conecta SIPOFE. Fale com um administrador do Hub SCPMA.':'Não foi possível confirmar o seu acesso.')}
-  await fetchAll();watchChanges();
+  let ses=li&&li.session;if(!ses)ses=(await withTimeout(SB.auth.getSession(),15000)).data.session;
+  await withTimeout(resolveRole(ses),20000);
+  if(ROLE==='visitante'){const sem=ME&&ME.semAcesso;ME=null;throw new Error(sem?'Seu usuário não tem acesso ao Conecta SIPOFE. Fale com um administrador do Hub SCPMA.':'Não foi possível confirmar o seu acesso.')}
+  await withTimeout(fetchAll(),30000);watchChanges();
 }
-async function doLogout(){try{await SB.auth.signOut()}catch(e){}
+async function doLogout(){LOGGING=true;try{await SB.auth.signOut({scope:'local'})}catch(e){}LOGGING=false;
   // computador compartilhado: não deixa rascunhos de anotações de entrevista no navegador
   try{Object.keys(localStorage).filter(k=>k.startsWith('conecta-cd-')).forEach(k=>localStorage.removeItem(k))}catch(_){}
   ROLE='visitante';ME=null;D=emptyD();SNAP=new Map();VER=new Map();if(CH){try{SB.removeChannel(CH)}catch(_){}CH=null}closeAll();go('entrar');toast('Você saiu do Conecta SIPOFE.')}
@@ -3106,12 +3118,13 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#lgEye')){const i=$('#lgPass');i.type=i.type==='password'?'text':'password';return}
 });
 async function formLogin(){
+  if(LOGGING)return;
   const u=$('#lgUser').value.trim(),pw=$('#lgPass').value,btn=$('#lgBtn'),er=$('#lgErr');
   if(!u||!pw){er.textContent='Informe usuário e senha.';return}
-  btn.disabled=true;btn.innerHTML=`<span class="spin"></span>Entrando…`;er.textContent='';
-  try{await doLogin(u,pw);
+  btn.disabled=true;btn.innerHTML=`<span class="spin"></span>Entrando…`;er.textContent='';LOGGING=true;
+  try{await doLogin(u,pw);LOGGING=false;
     st.home.org=null;document.documentElement.classList.remove('auth-only');go('home');toast('Bem-vindo(a), '+S(ME.nome).split(' ')[0]+'! Acesso: '+ROLE_LBL[ROLE])}
-  catch(err){er.textContent=err.message||'Não foi possível entrar.';btn.disabled=false;btn.innerHTML=ic('login')+'Entrar'}
+  catch(err){LOGGING=false;er.textContent=err.message||'Não foi possível entrar.';btn.disabled=false;btn.innerHTML=ic('login')+'Entrar'}
 }
 document.addEventListener('click',e=>{if(e.target.closest('#lgBtn')){e.preventDefault();formLogin()}});
 document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target&&(e.target.id==='lgUser'||e.target.id==='lgPass')){e.preventDefault();formLogin()}});
