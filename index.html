@@ -973,7 +973,7 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .fu-add{all:unset;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--info);display:inline-flex;align-items:center;gap:.25rem}
 .fu-add:hover{text-decoration:underline}.fu-add svg.i{width:.875rem;height:.875rem}
 .fu-act{display:flex;flex-direction:column;gap:.375rem;align-items:stretch}
-.fu-obs{position:relative}.fu-obs>summary{list-style:none;width:100%;justify-content:center}.fu-obs>summary::-webkit-details-marker{display:none}
+.fu-card{position:relative}.fu-card:has(details.fu-obs[open]){z-index:50}.fu-obs{position:relative}.fu-obs>summary{list-style:none;width:100%;justify-content:center}.fu-obs>summary::-webkit-details-marker{display:none}
 .fu-obs[open]>summary{background:var(--brand-soft,rgba(0,0,0,.06))}
 .fu-obsbox{position:absolute;right:0;top:calc(100% + .375rem);z-index:30;width:min(20rem,80vw);padding:.75rem .875rem;border-radius:.75rem;background:var(--surface,#fff);border:1px solid var(--line,#dfe5ec);box-shadow:0 10px 28px rgba(15,30,60,.16);font-size:.8125rem;line-height:1.45;white-space:pre-wrap;text-align:left}
 .fu-card.s-sem,.fu-card.s-mail,.fu-card.s-inc{box-shadow:inset 3px 0 0 var(--bad),var(--glass-sh)}
