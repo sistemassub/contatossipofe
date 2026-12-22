@@ -1266,7 +1266,8 @@ let GRID=null,D=null,BASE={src:'original',name:'',when:''};
 const SUPA_URL='https://wlixkuxembfiotbmyrgk.supabase.co';
 const SUPA_KEY='sb_publishable_5kJA97mc8eDIbLdiEMiu0A_yoLrxx1_';
 const AUTH_DOMAIN='scpma.local';
-const authEmail=u=>`${String(u).trim().toLowerCase()}@${AUTH_DOMAIN}`;
+// aceita só o usuário (simone.jorge) ou o e-mail inteiro (simone.jorge@goias.gov.br): vale a parte antes do @
+const authEmail=u=>`${String(u).trim().toLowerCase().split('@')[0].replace(/\s+/g,'')}@${AUTH_DOMAIN}`;
 let SB=null,ROLE='visitante',ME=null,SNAP=new Map(),LOADED=false,LOAD_ERR='',SYNCING=0;
 // VER: versão (atualizado_em) de cada registro como estava quando foi lido do banco
 let VER=new Map(),RL_PEND=false,SQ=Promise.resolve();
