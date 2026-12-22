@@ -1376,37 +1376,38 @@ async function fetchAll(){
   }
   D=buildFromRows(rows);derive();SNAP=docsOf();LOADED=true;LOAD_ERR='';
 }
-// Sessão do Conecta separada da do Hub SCPMA: as duas não se derrubam mais.
-// (Na biblioteca de login, quando uma aba encerra a sessão, todas as outras abas com a mesma sessão também saem:
-//  era isso que tirava a pessoa do Conecta logo depois de a senha ser aceita.)
-// Quem já está logado no Hub entra direto: o Conecta só LÊ a sessão do Hub, sem mexer nela.
+// LOGIN — a chave de acesso fica na memória da página e vai junto em toda consulta ao banco.
+// Assim o Conecta não depende do armazenamento do navegador, que o Hub (mesmo endereço) também usa e às vezes apaga.
+// Quem já está logado no Hub entra direto: o Conecta só LÊ a sessão do Hub, sem alterá-la.
 const HUB_KEY='sb-'+new URL(SUPA_URL).hostname.split('.')[0]+'-auth-token',OWN_KEY='conecta-sipofe-auth';
-const readKey=k=>{try{const v=JSON.parse(localStorage.getItem(k)||'null');return v&&v.access_token&&v.refresh_token&&v.user?v:null}catch(_){return null}};
-const hubSession=()=>{const h=readKey(HUB_KEY);return h&&(h.expires_at||0)*1000>Date.now()+45000&&S(h.user.email).endsWith('@'+AUTH_DOMAIN)?h:null};
-let FROM_HUB=false;
-function makeClient(){const c=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{storageKey:OWN_KEY,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
-  c.auth.onAuthStateChange(ev=>{if(LOGGING)return;
-    if(ev==='SIGNED_OUT'&&ROLE!=='visitante'){FROM_HUB=false;ROLE='visitante';ME=null;D=emptyD();closeAll();go('entrar')}});
-  // entrou no Hub em outra aba enquanto o Conecta mostrava a tela de login: entra sozinho
+const MEMST={};
+const safeStore={getItem:k=>{if(k in MEMST)return MEMST[k];try{return localStorage.getItem(k)}catch(_){return null}},
+  setItem:(k,v)=>{MEMST[k]=v;try{localStorage.setItem(k,v)}catch(_){}},removeItem:k=>{delete MEMST[k];try{localStorage.removeItem(k)}catch(_){}}};
+const readKey=k=>{try{const v=JSON.parse(safeStore.getItem(k)||'null');return v&&v.access_token&&v.refresh_token&&v.user?v:null}catch(_){return null}};
+const hubSession=()=>{try{const h=JSON.parse(localStorage.getItem(HUB_KEY)||'null');return h&&h.access_token&&h.refresh_token&&h.user&&(h.expires_at||0)*1000>Date.now()+45000&&S(h.user.email).endsWith('@'+AUTH_DOMAIN)?h:null}catch(_){return null}};
+let CUR=null,FROM_HUB=false,AU=null;
+const setCur=ses=>{CUR=ses&&ses.access_token?ses:null;return CUR};
+function makeClient(){
+  // AU: só para entrar, sair e renovar a sessão; SB: consultas ao banco, sempre com a chave que está na memória
+  AU=window.supabase.createClient(SUPA_URL,SUPA_KEY,{auth:{storageKey:OWN_KEY,storage:safeStore,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
+  AU.auth.onAuthStateChange((ev,ses)=>{if((ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED')&&ses&&!FROM_HUB)setCur(ses)});
+  const c=window.supabase.createClient(SUPA_URL,SUPA_KEY,{accessToken:async()=>CUR?CUR.access_token:null});
   window.addEventListener('storage',e=>{if(e.key===HUB_KEY&&e.newValue&&ROLE==='visitante'&&!LOGGING&&sessionStorage.getItem('conecta.semhub')!=='1')
     setTimeout(()=>loadInitial().then(()=>{if(ROLE!=='visitante'){document.documentElement.classList.remove('auth-only');if(st.view==='entrar')go('home')}}),400)});
   setInterval(keepAlive,20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(keepAlive,1500)});
   return c}
-async function adoptHub(){
-  if(sessionStorage.getItem('conecta.semhub')==='1')return null;
-  const h=hubSession();if(!h)return null;
-  const {data,error}=await SB.auth.setSession({access_token:h.access_token,refresh_token:h.refresh_token});
-  if(error||!data||!data.session)return null;FROM_HUB=true;return data.session}
-// renova a sessão antes de vencer; se ela veio do Hub, primeiro aproveita a renovação feita pelo próprio Hub
+function adoptHub(){if(sessionStorage.getItem('conecta.semhub')==='1')return null;const h=hubSession();if(!h)return null;FROM_HUB=true;return setCur(h)}
+// renova a chave antes de vencer; se ela veio do Hub, usa a renovação feita pelo próprio Hub
 let KA=false;
-async function keepAlive(){if(KA||!SB||ROLE==='visitante')return;KA=true;
-  try{const o=readKey(OWN_KEY);if(!o)return;const left=(o.expires_at||0)*1000-Date.now();
-    if(FROM_HUB){const h=readKey(HUB_KEY);
-      if(h&&h.user.id===o.user.id&&h.access_token!==o.access_token&&(h.expires_at||0)>=(o.expires_at||0)){await SB.auth.setSession({access_token:h.access_token,refresh_token:h.refresh_token});return}
-      if(left<60000){const {data}=await SB.auth.refreshSession();
-        // devolve a sessão renovada ao Hub, para ele continuar funcionando
-        if(data&&data.session&&(!h||h.refresh_token===o.refresh_token))try{localStorage.setItem(HUB_KEY,localStorage.getItem(OWN_KEY))}catch(_){}}
-    }else if(left<90000)await SB.auth.refreshSession();
+async function keepAlive(){if(KA||!AU||!CUR||ROLE==='visitante')return;KA=true;
+  try{const left=(CUR.expires_at||0)*1000-Date.now();
+    if(FROM_HUB){let h=null;try{h=JSON.parse(localStorage.getItem(HUB_KEY)||'null')}catch(_){}
+      if(h&&h.access_token&&h.user&&h.user.id===CUR.user.id&&h.access_token!==CUR.access_token&&(h.expires_at||0)>=(CUR.expires_at||0)){setCur(h);return}
+      if(left<60000){const {data}=await AU.auth.refreshSession({refresh_token:CUR.refresh_token});
+        if(data&&data.session){const old=CUR;setCur(data.session);
+          // devolve a sessão renovada ao Hub, para ele continuar funcionando
+          if(!h||h.refresh_token===old.refresh_token)try{localStorage.setItem(HUB_KEY,JSON.stringify(data.session))}catch(_){}}}
+    }else if(left<90000){const {data}=await AU.auth.refreshSession();if(data&&data.session)setCur(data.session)}
   }catch(e){console.warn(e)}finally{KA=false}}
 const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,ko)=>setTimeout(()=>ko(new Error('O servidor demorou para responder. Atualize a página (Ctrl + Shift + R) e tente de novo.')),ms))]);
 let LOGGING=false;
@@ -1415,10 +1416,14 @@ async function loadInitial(){
   try{
     await loadSupabaseLib();
     SB=SB||makeClient();
-    let {data:{session}}=await withTimeout(SB.auth.getSession(),15000);
-    if(!session)session=await withTimeout(adoptHub(),15000);
+    let session=null;
+    if(!CUR){const own=readKey(OWN_KEY);
+      if(own&&(own.expires_at||0)*1000>Date.now()+45000)session=setCur(own);
+      else if(own){try{const {data}=await withTimeout(AU.auth.refreshSession({refresh_token:own.refresh_token}),15000);if(data&&data.session)session=setCur(data.session)}catch(_){}}
+      if(!session)session=adoptHub();}
+    else session=CUR;
     await withTimeout(resolveRole(session),15000);
-    if(ROLE==='visitante'&&FROM_HUB){FROM_HUB=false;try{localStorage.removeItem(OWN_KEY)}catch(_){}}
+    if(ROLE==='visitante'){FROM_HUB=false;setCur(null)}
     // sem modo visitante: sem login válido, nenhum dado é carregado
     // (não encerra a sessão: ela é a mesma do Hub SCPMA, que continua aberto)
     if(ROLE==='visitante'){D=emptyD();LOADED=true;LOAD_ERR=''}
@@ -1435,17 +1440,18 @@ function watchChanges(){
 }
 async function doLogin(user,pass){
   FROM_HUB=false;try{sessionStorage.removeItem('conecta.semhub')}catch(_){}
-  const {data:li,error}=await withTimeout(SB.auth.signInWithPassword({email:authEmail(user),password:pass}),20000);
+  const {data:li,error}=await withTimeout(AU.auth.signInWithPassword({email:authEmail(user),password:pass}),20000);
   if(error)throw new Error(/invalid/i.test(error.message)?'Usuário ou senha incorretos.':error.message);
-  let ses=li&&li.session;if(!ses)ses=(await withTimeout(SB.auth.getSession(),15000)).data.session;
+  const ses=setCur(li&&li.session);
   await withTimeout(resolveRole(ses),20000);
-  if(ROLE==='visitante'){const sem=ME&&ME.semAcesso;ME=null;throw new Error(sem?'Seu usuário não tem acesso ao Conecta SIPOFE. Fale com um administrador do Hub SCPMA.':'Não foi possível confirmar o seu acesso.')}
+  if(ROLE==='visitante'){setCur(null);const sem=ME&&ME.semAcesso;ME=null;throw new Error(sem?'Seu usuário não tem acesso ao Conecta SIPOFE. Fale com um administrador do Hub SCPMA.':'Não foi possível confirmar o seu acesso.')}
   await withTimeout(fetchAll(),30000);watchChanges();
 }
 async function doLogout(){LOGGING=true;
   // sessão vinda do Hub: sai só do Conecta, sem encerrar o Hub
-  if(FROM_HUB){try{localStorage.removeItem(OWN_KEY);sessionStorage.setItem('conecta.semhub','1')}catch(_){}FROM_HUB=false}
-  else try{await SB.auth.signOut({scope:'local'})}catch(e){}
+  if(FROM_HUB){try{sessionStorage.setItem('conecta.semhub','1')}catch(_){}FROM_HUB=false}
+  else try{await AU.auth.signOut({scope:'local'})}catch(e){}
+  setCur(null);safeStore.removeItem(OWN_KEY);
   LOGGING=false;
   // computador compartilhado: não deixa rascunhos de anotações de entrevista no navegador
   try{Object.keys(localStorage).filter(k=>k.startsWith('conecta-cd-')).forEach(k=>localStorage.removeItem(k))}catch(_){}
