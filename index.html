@@ -973,7 +973,8 @@ body::after{width:32rem;height:32rem;right:-9rem;bottom:-10rem;background:rgba(3
 .fu-add{all:unset;cursor:pointer;font-size:.78rem;font-weight:600;color:var(--info);display:inline-flex;align-items:center;gap:.25rem}
 .fu-add:hover{text-decoration:underline}.fu-add svg.i{width:.875rem;height:.875rem}
 .fu-act{display:flex;flex-direction:column;gap:.375rem;align-items:stretch}
-.fu-card{position:relative}.fu-card:has(details.fu-obs[open]){z-index:50}.fu-obs{position:relative}.fu-obs>summary{list-style:none;width:100%;justify-content:center}.fu-obs>summary::-webkit-details-marker{display:none}
+.fu-card{position:relative}.fu-card:has(details.fu-obs[open]){z-index:50}.fu-upd{grid-column:1/-1;display:flex;align-items:center;gap:.375rem;margin-top:-.25rem;padding-top:.5rem;border-top:1px solid var(--line-2,var(--line));font-size:.6875rem;color:var(--muted)}.fu-upd b{font-weight:600;color:var(--ink-2,var(--ink))}.fu-upd svg.i{width:.75rem;height:.75rem;flex:none}
+.fu-obs{position:relative}.fu-obs>summary{list-style:none;width:100%;justify-content:center}.fu-obs>summary::-webkit-details-marker{display:none}
 .fu-obs[open]>summary{background:var(--brand-soft,rgba(0,0,0,.06))}
 .fu-obsbox{position:absolute;right:0;top:calc(100% + .375rem);z-index:30;width:min(20rem,80vw);padding:.75rem .875rem;border-radius:.75rem;background:var(--surface,#fff);border:1px solid var(--line,#dfe5ec);box-shadow:0 10px 28px rgba(15,30,60,.16);font-size:.8125rem;line-height:1.45;white-space:pre-wrap;text-align:left}
 .fu-card.s-sem,.fu-card.s-mail,.fu-card.s-inc{box-shadow:inset 3px 0 0 var(--bad),var(--glass-sh)}
@@ -2318,6 +2319,11 @@ document.addEventListener('click',ev=>{const b=ev.target.closest('[data-rotuse]'
 
 /* ---- Dados setoriais (coleção 'funcao') ---- */
 const FROLES=[['tit','Ponto focal'],['sup','Equipe'],['ger','Gerente'],['sut','Superintendente']];
+// última atualização do órgão: quem, dia e hora (a partir do histórico)
+function fUltima(x){const h=(Array.isArray(x.hist)?x.hist:[]).filter(e=>e&&e.em).sort((a,b)=>S(a.em)<S(b.em)?-1:1).pop();
+  const em=h?h.em:(x.upd||'');if(!em)return '';const d=new Date(em);if(isNaN(d))return '';
+  const dia=d.toLocaleDateString('pt-BR'),hora=d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  return `<div class="fu-upd">${ic('clock')}<span>Atualizado ${h&&S(h.por)?`por <b>${esc(S(h.por))}</b> `:''}em ${dia} às ${hora}</span></div>`}
 const fVal=l=>(l||[]).filter(p=>S(p.nome)||S(p.email)||S(p.whats));
 const WZ=new Set(['tit','sup','ger','sut']);
 const fPeople=f=>FROLES.flatMap(([k])=>fVal(f[k]));
@@ -2379,7 +2385,7 @@ R.funcoes=()=>{
       <div class="fu-h"><div class="fu-t"><span class="code">#${esc(x.cod)}</span>${x.sigla?`<span class="tag">${esc(x.sigla)}</span>`:''}${s.k==='ok'?`<span class="st ok">Completo</span>`:''}</div><h3>${esc(tc(x.org))}</h3>
         ${x.mon?`<div class="fu-mo">${ic('shield')}<span><b>${esc(x.mon.resp)}</b> <em>responsável</em><br>${esc(x.mon.sub)} <em>substituto(a)</em></span></div>`:''}</div>
       <div class="fu-roles">${FROLES.map(([k,l])=>fBox(x,k,l,ix)).join('')}</div>
-      <div class="fu-act">${canEditF()?`<button class="btn sm ${s.k==='ok'?'':'pri'}" data-edit="funcao:${x.id}">${ic(s.k==='ok'?'edit':'plus')}${s.k==='ok'?'Editar':'Preencher'}</button>`:''}${m.length?`<button class="btn sm" data-copymails="${esc(m.join('; '))}">${ic('copy')}Copiar e-mails</button>`:''}${S(x.obs)?`<details class="fu-obs"><summary class="btn sm ghost" title="Ver observações">${ic('file')}Observações</summary><div class="fu-obsbox">${esc(x.obs)}</div></details>`:''}</div></article>`}).join('');
+      <div class="fu-act">${canEditF()?`<button class="btn sm ${s.k==='ok'?'':'pri'}" data-edit="funcao:${x.id}">${ic(s.k==='ok'?'edit':'plus')}${s.k==='ok'?'Editar':'Preencher'}</button>`:''}${m.length?`<button class="btn sm" data-copymails="${esc(m.join('; '))}">${ic('copy')}Copiar e-mails</button>`:''}${S(x.obs)?`<details class="fu-obs"><summary class="btn sm ghost" title="Ver observações">${ic('file')}Observações</summary><div class="fu-obsbox">${esc(x.obs)}</div></details>`:''}</div>${fUltima(x)}</article>`}).join('');
   return pageHead('funcoes',exportMenu('funcoes')+(canEditF()?`<button class="btn pri" data-edit="funcao:">${ic('plus')}Novo órgão</button>`:''))+stats+bar+head+`<div class="fu-list">${body}</div>`;
 };
 document.addEventListener('click',ev=>{
